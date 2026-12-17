@@ -40,8 +40,8 @@ const config = window.nocturneConfig;
 const modal = document.querySelector('#modal');
 const content = document.querySelector('#modal-content');
 const eventList = document.querySelector('#event-list');
-const gallery = document.querySelector('#gallery-list');
 let activeFilter = 'all';
+let activePhotos = [];
 let currentPhoto = 0;
 
 function renderEvents() {
@@ -66,8 +66,9 @@ function renderEvents() {
     `).join('');
 }
 
-function renderGallery() {
-  for (const [index, photo] of config.gallery.entries()) {
+function renderGallery(gallery) {
+  const photos = config[gallery.dataset.gallery] ?? [];
+  for (const [index, photo] of photos.entries()) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'gallery-tile';
@@ -185,13 +186,14 @@ function showVideo() {
   video.play().catch(() => {});
 }
 
-function showPhoto(index) {
+function showPhoto(gallery, index) {
+  activePhotos = config[gallery.dataset.gallery];
   showDialog(`
-    <h2 id="modal-title">Кадры из клуба</h2>
+    <h2 id="modal-title">${gallery.dataset.galleryTitle}</h2>
     <figure class="photo-viewer">
       <img alt="">
       <figcaption class="photo-caption" aria-live="polite"></figcaption>
-      <div class="photo-controls" ${config.gallery.length < 2 ? 'hidden' : ''}>
+      <div class="photo-controls" ${activePhotos.length < 2 ? 'hidden' : ''}>
         <button class="button button-outline" type="button" data-photo-step="-1" aria-label="Предыдущий кадр">←</button>
         <span class="photo-position" aria-hidden="true"></span>
         <button class="button button-outline" type="button" data-photo-step="1" aria-label="Следующий кадр">→</button>
@@ -202,13 +204,14 @@ function showPhoto(index) {
 }
 
 function updatePhoto(index) {
-  const total = config.gallery.length;
+  const total = activePhotos.length;
   currentPhoto = (index + total) % total;
-  const photo = config.gallery[currentPhoto];
+  const photo = activePhotos[currentPhoto];
   const image = content.querySelector('.photo-viewer img');
   image.src = photo.src;
-  content.querySelector('.photo-caption').textContent =
-    `Кадр ${currentPhoto + 1} из ${total}. ${photo.alt}`;
+  content.querySelector('.photo-caption').textContent = total === 1
+    ? photo.alt
+    : `Кадр ${currentPhoto + 1} из ${total}. ${photo.alt}`;
   content.querySelector('.photo-position').textContent = `${currentPhoto + 1} / ${total}`;
 }
 
@@ -223,7 +226,7 @@ document.addEventListener('click', (click) => {
 
   if (control.hasAttribute('data-close')) modal.close();
   if (control.hasAttribute('data-video')) showVideo();
-  if (control.hasAttribute('data-photo')) showPhoto(Number(control.dataset.photo));
+  if (control.hasAttribute('data-photo')) showPhoto(control.closest('[data-gallery]'), Number(control.dataset.photo));
   if (control.hasAttribute('data-photo-step')) updatePhoto(currentPhoto + Number(control.dataset.photoStep));
   if (control.hasAttribute('data-book')) showBooking(control.dataset.book, control.dataset.bookZone);
   if (control.dataset.event) showEvent(events.find(({ id }) => id === control.dataset.event));
@@ -241,7 +244,7 @@ document.addEventListener('click', (click) => {
 });
 
 modal.addEventListener('keydown', (event) => {
-  if (config.gallery.length < 2 || !content.querySelector('.photo-viewer')) return;
+  if (activePhotos.length < 2 || !content.querySelector('.photo-viewer')) return;
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
     updatePhoto(currentPhoto + (event.key === 'ArrowLeft' ? -1 : 1));
@@ -251,4 +254,4 @@ modal.addEventListener('keydown', (event) => {
 modal.addEventListener('close', () => content.replaceChildren());
 
 renderEvents();
-renderGallery();
+document.querySelectorAll('[data-gallery]').forEach(renderGallery);
