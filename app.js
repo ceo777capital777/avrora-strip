@@ -58,7 +58,7 @@ function renderEvents() {
           <p>${event.summary}</p>
           <div class="event-bottom">
             <strong>${rubles.format(event.price)}</strong>
-            <button type="button" class="button button-outline" data-ticket="${event.id}">Купить билет <span aria-hidden="true">↗</span></button>
+            <button type="button" class="button button-outline" data-ticket="${event.id}">Купить билет <span class="arrow" aria-hidden="true"></span></button>
           </div>
         </div>
       </article>
@@ -95,7 +95,7 @@ function showEvent(event) {
     <p>${event.description}</p>
     <div class="dialog-actions">
       <button class="button button-primary" data-ticket="${event.id}">Купить билет · ${rubles.format(event.price)}</button>
-      <button class="button button-outline" data-book="${event.id}">Бронь стола <span aria-hidden="true">↗</span></button>
+      <button class="button button-outline" data-book="${event.id}">Бронь стола <span class="arrow" aria-hidden="true"></span></button>
     </div>
   `);
 }

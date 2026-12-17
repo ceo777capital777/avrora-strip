@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="NOCTURNE Moscow — ночной шоу-клуб 18+. Афиша, билеты и бронь столов.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0b0615">
   <title>NOCTURNE Moscow — ночной шоу-клуб</title>
   <link rel="stylesheet" href="style.css">
   <script src="config.js" defer></script>
@@ -20,15 +20,12 @@
       <a href="#gallery">Атмосфера</a>
       <a href="#visit">Гостям</a>
     </nav>
-    <button class="button header-book" data-book>Бронь стола <span aria-hidden="true">↗</span></button>
+    <button class="button header-book" data-book>Бронь стола <span class="arrow" aria-hidden="true"></span></button>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="main-title">
-      <div class="solar" aria-hidden="true">
-        <img src="assets/solar-ring.jpg" alt="" width="1663" height="940" fetchpriority="high">
-        <video id="solar-video" data-src="assets/solar-ring.mp4" muted loop playsinline preload="none"></video>
-      </div>
+      <img class="hero-scene" src="assets/hero.jpg" alt="" width="720" height="1280" fetchpriority="high">
       <div class="hero-copy">
         <p class="hero-badge"><span>18+</span> Ночной шоу-клуб <i aria-hidden="true"></i></p>
         <h1 id="main-title">
@@ -38,10 +35,9 @@
         <p class="intro">Шоу на сцене, авторские коктейли и DJ-сеты до утра.</p>
         <div class="actions">
           <a class="button hero-primary" href="#events">Смотреть афишу</a>
-          <button class="button hero-secondary" data-book>Бронь стола <span aria-hidden="true">↗</span></button>
+          <button class="button hero-secondary" data-book>Бронь стола <span class="arrow" aria-hidden="true"></span></button>
         </div>
       </div>
-      <button class="motion-control" type="button" aria-label="Приостановить анимацию фона" hidden><span aria-hidden="true"></span></button>
     </section>
 
     <div class="club-line">
@@ -65,7 +61,7 @@
     <section class="section gallery" id="gallery" aria-labelledby="gallery-title">
       <div class="section-head">
         <div><p class="eyebrow"><span class="dot"></span> Внутри клуба</p><h2 id="gallery-title">Атмосфера</h2></div>
-        <button class="button button-outline" data-video>Смотреть видео <span aria-hidden="true">↗</span></button>
+        <button class="button button-outline" data-video>Смотреть видео <span class="arrow" aria-hidden="true"></span></button>
       </div>
       <div id="gallery-list" class="gallery-grid"></div>
     </section>
@@ -74,7 +70,7 @@
       <div>
         <p class="eyebrow"><span class="dot"></span> Информация для гостей</p>
         <h2 id="visit-title">Ваш стол<br><em>на этот вечер</em></h2>
-        <button class="button button-primary" data-book>Бронь в Telegram <span aria-hidden="true">↗</span></button>
+        <button class="button button-primary" data-book>Бронь в Telegram <span class="arrow" aria-hidden="true"></span></button>
       </div>
       <div class="visit-info">
         <details open><summary>Когда открыт клуб?</summary><p>По пятницам и субботам с 22:00 до 06:00. Время начала шоу указано в афише.</p></details>

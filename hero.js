@@ -2,10 +2,7 @@ const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const mobileNavigation = window.matchMedia('(max-width: 800px)');
 const menuToggle = document.querySelector('.menu-toggle');
 const siteNav = document.querySelector('#site-nav');
-const solarVideo = document.querySelector('#solar-video');
-const motionControl = document.querySelector('.motion-control');
 const entranceAnimations = [];
-let frameCallback;
 
 function setMenuOpen(open) {
   menuToggle.setAttribute('aria-expanded', String(open));
@@ -55,58 +52,9 @@ function animateEntrance() {
   }
 }
 
-function updateMotionButton() {
-  motionControl.classList.toggle('is-paused', solarVideo.paused);
-  motionControl.setAttribute('aria-label', solarVideo.paused
-    ? 'Включить анимацию фона'
-    : 'Приостановить анимацию фона');
-}
-
-function revealVideo() {
-  frameCallback = undefined;
-  if (motionPreference.matches || !solarVideo.hasAttribute('src')) return;
-  solarVideo.classList.add('is-visible');
-  motionControl.hidden = false;
-  updateMotionButton();
-}
-
-solarVideo.addEventListener('playing', () => {
-  updateMotionButton();
-  if (solarVideo.classList.contains('is-visible')) return;
-  if (typeof solarVideo.requestVideoFrameCallback === 'function') {
-    frameCallback = solarVideo.requestVideoFrameCallback(revealVideo);
-  } else {
-    revealVideo();
-  }
-});
-solarVideo.addEventListener('pause', updateMotionButton);
-
-function syncMotionPreference() {
+if (!motionPreference.matches) animateEntrance();
+motionPreference.addEventListener('change', () => {
   if (motionPreference.matches) {
     for (const animation of entranceAnimations) animation.cancel();
-    if (frameCallback !== undefined) {
-      solarVideo.cancelVideoFrameCallback(frameCallback);
-      frameCallback = undefined;
-    }
-    motionControl.hidden = true;
-    solarVideo.classList.remove('is-visible');
-    if (solarVideo.hasAttribute('src')) {
-      solarVideo.pause();
-      solarVideo.removeAttribute('src');
-      solarVideo.load();
-    }
-  } else {
-    solarVideo.src = solarVideo.dataset.src;
-    solarVideo.muted = true;
-    solarVideo.play().catch(() => {});
   }
-}
-
-motionControl.addEventListener('click', () => {
-  if (solarVideo.paused) solarVideo.play().catch(() => {});
-  else solarVideo.pause();
 });
-
-if (!motionPreference.matches) animateEntrance();
-syncMotionPreference();
-motionPreference.addEventListener('change', syncMotionPreference);
