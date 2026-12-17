@@ -91,9 +91,9 @@ em { color: var(--neon); font-weight: 400 }
   position: absolute;
   z-index: -2;
   inset: 0;
-  object-position: center 54%;
-  filter: grayscale(1);
-  opacity: .63;
+  object-position: center 61%;
+  filter: hue-rotate(26deg) saturate(.85);
+  opacity: .78;
 }
 .hero::before {
   content: '';
@@ -101,7 +101,7 @@ em { color: var(--neon); font-weight: 400 }
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(180deg, #090412ec 0%, #11041dd9 17%, #18062a9e 46%, #30105c4f 69%, #090412 100%),
+    linear-gradient(180deg, #090412ec 0%, #11041dab 18%, #18062a9e 46%, #200b3d45 72%, #090412 100%),
     radial-gradient(ellipse at 74% 66%, #953dff94, transparent 56%),
     radial-gradient(ellipse at 10% 70%, #6818c38c, transparent 50%),
     linear-gradient(105deg, #10051d, transparent 75%);
@@ -272,7 +272,7 @@ dialog select { display: block; width: 100%; min-height: 44px; margin-top: 6px; 
   .header nav a:hover, .header nav a:focus-visible { background: #532b882e }
   .menu-toggle[aria-expanded="true"] + nav { display: grid }
   .hero h1 { font-size: clamp(35px, 7.7vw, 61px) }
-  .hero-scene { object-position: 58% center }
+  .hero-scene { object-position: 52% 58% }
 }
 @media (max-width: 700px) {
   .brand { font-size: 18px; gap: 8px }
