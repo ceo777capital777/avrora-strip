@@ -37,6 +37,7 @@ const formattedDate = (event) => {
 };
 
 const config = window.nocturneConfig;
+const galleryVideos = config.galleryVideos ?? [];
 const modal = document.querySelector('#modal');
 const content = document.querySelector('#modal-content');
 const eventList = document.querySelector('#event-list');
@@ -114,6 +115,21 @@ function renderGallery(gallery) {
     image.loading = 'lazy';
     button.append(image);
     gallery.append(button);
+  }
+}
+
+function renderGalleryVideos() {
+  const grid = document.querySelector('.gallery-clips-grid');
+  for (const [index, clip] of galleryVideos.entries()) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'gallery-tile gallery-clip';
+    tile.dataset.video = index;
+    tile.setAttribute('aria-label', `Смотреть видео: ${clip.title}${clip.sound ? ', со звуком' : ''}`);
+    tile.innerHTML = '<img loading="lazy" alt=""><span class="gallery-video-label" aria-hidden="true"><i></i><small></small></span>';
+    tile.querySelector('img').src = `assets/gallery/${clip.file}.jpg`;
+    tile.querySelector('small').textContent = clip.sound ? `${clip.duration} · Со звуком` : clip.duration;
+    grid.append(tile);
   }
 }
 
@@ -211,12 +227,21 @@ function showBooking(eventId, zoneId) {
   });
 }
 
-function showVideo() {
+function showVideo(clip) {
   showDialog(`
     <h2 id="modal-title">Видео из клуба</h2>
-    <video src="assets/club.mp4" poster="assets/hero.jpg" controls playsinline preload="metadata"></video>
+    <video controls playsinline preload="metadata"></video>
   `);
   const video = content.querySelector('video');
+  if (clip) {
+    content.querySelector('#modal-title').textContent = clip.title;
+    video.poster = `assets/gallery/${clip.file}.jpg`;
+    video.muted = !clip.sound;
+    video.src = `assets/gallery/${clip.file}.mp4`;
+  } else {
+    video.poster = 'assets/hero.jpg';
+    video.src = 'assets/club.mp4';
+  }
   video.play().catch(() => {});
 }
 
@@ -259,7 +284,7 @@ document.addEventListener('click', (click) => {
   if (!control) return;
 
   if (control.hasAttribute('data-close')) modal.close();
-  if (control.hasAttribute('data-video')) showVideo();
+  if (control.hasAttribute('data-video')) showVideo(galleryVideos[control.dataset.video]);
   if (control.hasAttribute('data-photo')) showPhoto(control.closest('[data-gallery]'), Number(control.dataset.photo));
   if (control.hasAttribute('data-photo-step')) updatePhoto(currentPhoto + Number(control.dataset.photoStep));
   if (control.hasAttribute('data-book')) showBooking(control.dataset.book, control.dataset.bookZone);
@@ -285,8 +310,12 @@ modal.addEventListener('keydown', (event) => {
   }
 });
 
-modal.addEventListener('close', () => content.replaceChildren());
+modal.addEventListener('close', () => {
+  content.querySelector('video')?.pause();
+  content.replaceChildren();
+});
 
 document.querySelectorAll('.bar-visual .preview-video').forEach(watchPreview);
 renderEvents();
 document.querySelectorAll('[data-gallery]').forEach(renderGallery);
+renderGalleryVideos();

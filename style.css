@@ -277,6 +277,15 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .gallery-video-label i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--neon) }
 .gallery-video-label i::after { content: ''; margin-left: 2px; border-left: 7px solid #18082f; border-block: 5px solid transparent }
 .gallery-video-label small { color: var(--muted); font-variant-numeric: tabular-nums }
+.gallery-clips { margin-top: clamp(24px, 4vw, 52px); scroll-margin-top: 20px }
+.gallery-clips h3 { margin-bottom: 16px; font-size: clamp(28px, 4vw, 48px); line-height: 1.05 }
+.gallery-clips-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.gallery-clip { aspect-ratio: 1; }
+.gallery-clip > img { object-position: center 57% }
+.gallery-clip .gallery-video-label { inset: auto auto 8px 8px; gap: 6px; max-width: calc(100% - 16px); padding: 4px 8px 4px 4px; background: #200f35f5 }
+.gallery-clip .gallery-video-label i { flex: 0 0 24px; width: 24px; height: 24px }
+.gallery-clip .gallery-video-label i::after { border-left-width: 6px; border-block-width: 4px }
+.gallery-clip .gallery-video-label small { color: var(--ink) }
 .visit { display: grid; align-items: center; gap: 50px 9%; grid-template-columns: 1fr 1fr }
 .visit h2 { margin-bottom: 26px }
 .visit details { border-bottom: 1px solid var(--line); padding: 15px 0 }
@@ -352,6 +361,7 @@ dialog select { display: block; width: 100%; min-height: 44px; margin-top: 6px; 
   .bar-visuals { gap: 10px; margin-bottom: 10px }
   .gallery-layout { grid-template-columns: 1fr; gap: 8px }
   .gallery-grid { gap: 8px }
+  .gallery-clips-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
   .gallery-video { aspect-ratio: 5/4 }
   .visit { grid-template-columns: 1fr; gap: 26px }
 }
