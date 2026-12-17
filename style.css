@@ -21,6 +21,10 @@
   --muted: #c6b3db;
   --neon: #d2a7ff;
   --line: #382255;
+  --radius-panel: 24px;
+  --radius-media: 18px;
+  --radius-field: 12px;
+  --radius-pill: 100px;
   --serif: Georgia, 'Liberation Serif', serif;
   --sans: Arial, 'Liberation Sans', sans-serif;
 }
@@ -57,7 +61,7 @@ img { display: block; width: 100%; height: 100%; object-fit: cover }
 .header .header-book { justify-self: end; padding-inline: 8px; font-family: var(--display); font-weight: 400; font-size: clamp(14px, calc(10.7 * var(--p)), 19px) }
 .header-book:hover { color: #dfbcff }
 .menu-toggle { display: none }
-.button { display: inline-flex; justify-content: center; align-items: center; gap: 15px; padding: 0 19px; min-height: 44px; border: 1px solid transparent; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s, border-color .2s }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 15px; padding: 0 19px; min-height: 44px; border: 1px solid transparent; border-radius: var(--radius-pill); background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background .2s, color .2s, border-color .2s }
 .arrow { position: relative; flex: 0 0 10px; height: 10px }
 .arrow::before { content: ''; position: absolute; inset: 0 0 auto auto; width: 7px; height: 7px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor }
 .arrow::after { content: ''; position: absolute; width: 11px; height: 1.5px; background: currentColor; left: 0; bottom: 0; transform: rotate(-45deg); transform-origin: left center }
@@ -129,7 +133,7 @@ em { color: var(--neon); font-weight: 400 }
   font-size: clamp(14px, calc(10.7 * var(--p)), 20px);
 }
 .actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap }
-.actions .button { min-height: clamp(44px, calc(31 * var(--p)), 56px); padding-inline: clamp(14px, calc(15 * var(--p)), 27px); border-radius: 100px; font-family: inherit; font-weight: 400; font-size: clamp(13px, calc(9.5 * var(--p)), 18px) }
+.actions .button { min-height: clamp(44px, calc(31 * var(--p)), 56px); padding-inline: clamp(14px, calc(15 * var(--p)), 27px); font-family: inherit; font-weight: 400; font-size: clamp(13px, calc(9.5 * var(--p)), 18px) }
 .hero-primary { color: #18082f; background: #e6ccff; box-shadow: 0 0 22px #a74dff4d; transition: box-shadow .22s ease }
 .hero-primary:hover { box-shadow: 0 0 28px #ad57ff96 }
 .hero-secondary { color: #fff; background: #4b2381c4; border-color: #b377f37a }
@@ -142,7 +146,7 @@ em { color: var(--neon); font-weight: 400 }
 .section-head { display: flex; gap: 22px; justify-content: space-between; align-items: end; margin-bottom: 28px }
 h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95; margin-top: 13px }
 .filters { display: flex; gap: 7px; flex-wrap: wrap }
-.filters button { padding: 7px 15px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 30px; font-size: 12px }
+.filters button { padding: 7px 15px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: var(--radius-pill); font-size: 12px }
 .filters button:hover, .filters button.active { border-color: #9a70ca; color: var(--ink); background: #3e235f }
 .evening, .seating { border-bottom: 1px solid var(--line) }
 .evening h2, .seating h2, .gallery h2 { font-size: clamp(40px, 5vw, 72px); text-wrap: balance }
@@ -156,14 +160,14 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .evening-program p, .seating-options p { max-width: 37ch; margin: 12px 0 0; color: var(--muted) }
 .seating-options article { background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
 .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px }
-.event { border: 1px solid var(--line); background: var(--surface); min-width: 0 }
-.event-media { position: relative; display: block; width: 100%; padding: 0; border: 0; height: clamp(190px, 23vw, 320px); overflow: hidden; color: var(--ink); background: #25123e }
+.event { border: 1px solid var(--line); border-radius: var(--radius-media); background: var(--surface); min-width: 0 }
+.event-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: calc(var(--radius-media) - 1px) calc(var(--radius-media) - 1px) 0 0; height: clamp(190px, 23vw, 320px); overflow: hidden; color: var(--ink); background: #25123e }
 .event-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg,#10061d9c,transparent 55%,#24133f44); pointer-events: none }
 .event-media img, .gallery-tile img { transition: transform .3s ease }
 .event-media img, .gallery-tile img { filter: grayscale(1) sepia(1) hue-rotate(218deg) saturate(2.4) }
 .event-media:hover img, .gallery-tile:hover img { transform: scale(1.05) }
 .event-media img { object-position: center 52% }
-.event-date { position: absolute; z-index: 1; top: 14px; left: 14px; padding: 6px 11px; border: 1px solid #a883d977; background: #1c102bd6; font-size: 10px; letter-spacing: .1em; text-transform: uppercase }
+.event-date { position: absolute; z-index: 1; top: 14px; left: 14px; padding: 6px 11px; border: 1px solid #a883d977; border-radius: var(--radius-pill); background: #1c102bd6; font-size: 10px; letter-spacing: .1em; text-transform: uppercase }
 .event-body { padding: 20px }
 .event-body h3 { font-size: clamp(27px, 3.2vw, 42px); line-height: 1; margin: 8px 0 10px }
 .event-body p { color: var(--muted); margin: 0 0 16px; font-size: 13px }
@@ -172,7 +176,7 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .gallery-summary { margin: 0; color: var(--muted); font-size: 14px }
 .gallery-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px }
 .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
-.gallery-tile { position: relative; min-width: 0; padding: 0; border: 1px solid var(--line); aspect-ratio: 5/4; overflow: hidden; background: var(--surface); color: var(--ink) }
+.gallery-tile { position: relative; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-media); aspect-ratio: 5/4; overflow: hidden; background: var(--surface); color: var(--ink) }
 .gallery-tile[data-photo]::after {
   content: '+';
   position: absolute;
@@ -215,14 +219,14 @@ summary { cursor: pointer }
 .visit-info p { margin: 10px 0 0; color: var(--muted); font-size: 14px }
 footer { border-top: 1px solid var(--line); padding: 26px 5.5%; display: flex; justify-content: space-between; align-items: center; gap: 16px }
 footer p { color: var(--muted); font-size: 12px; margin: 0 }
-dialog { width: min(94vw, 510px); padding: 35px; max-height: 92dvh; overflow: auto; border: 1px solid #8960b7; background: #1b102d; color: var(--ink) }
+dialog { width: min(94vw, 510px); padding: 35px; max-height: 92dvh; overflow: auto; border: 1px solid #8960b7; border-radius: var(--radius-panel); background: #1b102d; color: var(--ink) }
 dialog::backdrop { background: #090412d6 }
 html:has(dialog[open]) { overflow: hidden }
 .close { position: absolute; z-index: 1; right: 12px; top: 12px; width: 34px; height: 34px; padding: 0; background: #231238; border: 1px solid #996dc4; color: var(--ink); border-radius: 50%; font-size: 24px; line-height: 1 }
 dialog h2 { font-size: clamp(34px, 7vw, 54px); margin: 12px 0 16px }
 dialog p { color: var(--muted) }
 dialog button + button { margin-left: 5px }
-dialog video, dialog img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; background: #10081b }
+dialog video, dialog img { display: block; width: 100%; max-height: 72dvh; border-radius: var(--radius-media); object-fit: contain; background: #10081b }
 .photo-viewer { margin: 0 }
 .photo-viewer img { height: min(57dvh, 590px) }
 .photo-caption { min-height: 3em; padding-top: 10px; color: var(--muted); font-size: 14px }
@@ -230,7 +234,7 @@ dialog video, dialog img { display: block; width: 100%; max-height: 72dvh; objec
 .photo-controls .button { font: 20px/1 'DejaVu Sans', sans-serif }
 .photo-position { color: var(--muted); font-variant-numeric: tabular-nums }
 dialog label { display: block; margin-top: 18px }
-dialog select { margin-left: 9px; padding: 4px 7px; color: var(--ink); background: var(--surface); border: 1px solid #825ba8 }
+dialog select { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px 12px; color: var(--ink); background: var(--surface); border: 1px solid #825ba8; border-radius: var(--radius-field) }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px }
 .dialog-actions button + button { margin-left: 0 }
 @media (max-width: 850px) {
