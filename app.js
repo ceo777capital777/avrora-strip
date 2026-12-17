@@ -13,7 +13,7 @@ const events = [
   },
   {
     id: 'after', name: 'After Dark', category: 'dj', label: 'DJ-сет',
-    image: 'assets/after.jpg', offset: 7, time: '23:00', price: 2800,
+    image: 'assets/after-dark-poster.jpg', video: 'assets/after-dark.mp4', offset: 7, time: '23:00', price: 2800,
     summary: 'Ночной сет с хаусом и электроникой.',
     description: 'Хаус, электроника и приглашённый DJ. Танцпол открыт до утра.',
   },
