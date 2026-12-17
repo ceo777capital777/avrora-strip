@@ -195,10 +195,30 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .private-details li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--muted) }
 .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px }
 .event { border: 1px solid var(--line); border-radius: var(--radius-media); background: var(--surface); min-width: 0 }
+.event-preview { position: relative }
 .event-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: calc(var(--radius-media) - 1px) calc(var(--radius-media) - 1px) 0 0; height: clamp(190px, 23vw, 320px); overflow: hidden; color: var(--ink); background: #25123e }
 .event-media img, .gallery-tile img { transition: transform .3s ease }
 .event-media:hover img, .gallery-tile:hover img { transform: scale(1.05) }
-.event-media img { object-position: center 52% }
+.event-media img, .event-media video { object-position: center 52% }
+.event-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none }
+.event-media video.is-ready { opacity: 1 }
+.event-preview-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #bc91ed80;
+  border-radius: 50%;
+  background: #180a2be5;
+  color: var(--ink);
+}
+.event-preview-toggle::before { content: ''; margin-left: 2px; border-left: 9px solid currentColor; border-block: 6px solid transparent }
+.event-preview-toggle.is-playing::before { margin-left: 0; width: 10px; height: 12px; border: 0; border-inline: 3px solid currentColor }
+.event-preview-toggle:hover { background: #392152 }
 .event-date { position: absolute; z-index: 1; top: 14px; left: 14px; padding: 6px 11px; border: 1px solid #a883d977; border-radius: var(--radius-pill); background: #1c102bd6; font-size: 10px; letter-spacing: .1em; text-transform: uppercase }
 .event-body { padding: 20px }
 .event-body h3 { font-size: clamp(27px, 3.2vw, 42px); line-height: 1; margin: 8px 0 10px }
