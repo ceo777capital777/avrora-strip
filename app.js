@@ -40,11 +40,12 @@ const config = window.nocturneConfig;
 const modal = document.querySelector('#modal');
 const content = document.querySelector('#modal-content');
 const eventList = document.querySelector('#event-list');
-const eventPreviewMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const eventPreviewObserver = new IntersectionObserver((entries) => {
+const previewMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const previewObserver = new IntersectionObserver((entries) => {
   for (const { target: video, intersectionRatio } of entries) {
+    if (!video.isConnected) continue;
     video.dataset.visible = String(intersectionRatio >= 0.4);
-    syncEventPreview(video);
+    syncPreview(video);
   }
 }, { threshold: 0.4 });
 let activeFilter = 'all';
@@ -52,16 +53,17 @@ let activePhotos = [];
 let currentPhoto = 0;
 
 function renderEvents() {
-  eventPreviewObserver.disconnect();
-  eventPreviewObserver.takeRecords();
-  eventList.querySelectorAll('video').forEach((video) => video.pause());
+  for (const video of eventList.querySelectorAll('.preview-video')) {
+    previewObserver.unobserve(video);
+    video.pause();
+  }
   eventList.innerHTML = events
     .filter((event) => activeFilter === 'all' || event.category === activeFilter)
     .map((event) => `
       <article class="event">
         <button class="event-media" type="button" data-event="${event.id}" aria-label="Подробнее о ${event.name}">
           <img src="${event.image}" alt="" loading="lazy">
-          ${event.video ? `<video data-src="${event.video}" aria-hidden="true" muted loop playsinline preload="none"></video>` : ''}
+          ${event.video ? `<video class="preview-video" data-src="${event.video}" aria-hidden="true" muted loop playsinline preload="none"></video>` : ''}
           <span class="event-date">${formattedDate(event)}</span>
         </button>
         <div class="event-body">
@@ -76,28 +78,26 @@ function renderEvents() {
       </article>
     `).join('');
 
-  for (const video of eventList.querySelectorAll('video')) {
-    video.addEventListener('playing', () => video.classList.add('is-ready'), { once: true });
-    eventPreviewObserver.observe(video);
-  }
+  eventList.querySelectorAll('.preview-video').forEach(watchPreview);
 }
 
-function playEventPreview(video) {
+function watchPreview(video) {
+  video.addEventListener('playing', () => video.classList.add('is-ready'), { once: true });
+  previewObserver.observe(video);
+}
+
+function syncPreview(video) {
+  if (previewMotion.matches || video.dataset.visible !== 'true') {
+    video.pause();
+    return;
+  }
   if (!video.hasAttribute('src')) video.src = video.dataset.src;
   video.muted = true;
   video.play().catch(() => {});
 }
 
-function syncEventPreview(video) {
-  if (eventPreviewMotion.matches || video.dataset.visible !== 'true') {
-    video.pause();
-  } else {
-    playEventPreview(video);
-  }
-}
-
-eventPreviewMotion.addEventListener('change', () => {
-  eventList.querySelectorAll('video').forEach(syncEventPreview);
+previewMotion.addEventListener('change', () => {
+  document.querySelectorAll('.preview-video').forEach(syncPreview);
 });
 
 function renderGallery(gallery) {
@@ -287,5 +287,6 @@ modal.addEventListener('keydown', (event) => {
 
 modal.addEventListener('close', () => content.replaceChildren());
 
+document.querySelectorAll('.bar-visual .preview-video').forEach(watchPreview);
 renderEvents();
 document.querySelectorAll('[data-gallery]').forEach(renderGallery);
