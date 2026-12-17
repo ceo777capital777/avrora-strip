@@ -17,6 +17,8 @@
     <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="site-nav"><span aria-hidden="true"></span></button>
     <nav id="site-nav" aria-label="Основная навигация">
       <a href="#events">Афиша</a>
+      <a href="#bar">Бар</a>
+      <a href="#vip">VIP</a>
       <a href="#gallery">Галерея</a>
       <a href="#visit">Гостям</a>
     </nav>
@@ -70,6 +72,31 @@
       <div id="event-list" class="event-grid"></div>
     </section>
 
+    <section class="section bar-menu" id="bar" aria-labelledby="bar-title">
+      <div class="section-head">
+        <h2 id="bar-title">Барное меню</h2>
+        <p class="bar-note">Пример меню и цен</p>
+      </div>
+      <div class="bar-columns">
+        <div class="bar-category">
+          <h3>Авторские коктейли</h3>
+          <ul class="bar-list">
+            <li><div><h4>Violet Hour</h4><p>Джин, чёрная смородина, лимон</p></div><strong>1 300 ₽</strong></li>
+            <li><div><h4>Midnight Sour</h4><p>Бурбон, вишня, лимон, ангостура</p></div><strong>1 450 ₽</strong></li>
+            <li><div><h4>Velvet Negroni</h4><p>Джин, красный вермут, биттер, апельсин</p></div><strong>1 500 ₽</strong></li>
+          </ul>
+        </div>
+        <div class="bar-category">
+          <h3>Без алкоголя</h3>
+          <ul class="bar-list">
+            <li><div><h4>Blackberry Tonic</h4><p>Ежевика, розмарин, тоник</p></div><strong>850 ₽</strong></li>
+            <li><div><h4>Ginger Pear</h4><p>Груша, имбирь, лайм, содовая</p></div><strong>850 ₽</strong></li>
+            <li><div><h4>Hibiscus Fizz</h4><p>Каркаде, малина, лимон, содовая</p></div><strong>900 ₽</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="section seating" aria-labelledby="seating-title">
       <div class="section-head">
         <h2 id="seating-title">Столы и зоны</h2>
@@ -78,6 +105,22 @@
       <div class="seating-options">
         <article><h3>У сцены</h3><p>Столики в основном зале с видом на сцену. Подойдут, если хочется смотреть шоу вблизи.</p></article>
         <article><h3>Лаунж</h3><p>Мягкие диваны в глубине зала для компании, которая хочет расположиться отдельно от танцпола.</p></article>
+      </div>
+    </section>
+
+    <section class="section vip" id="vip" aria-labelledby="vip-title">
+      <div class="section-head"><h2 id="vip-title">VIP-зоны</h2></div>
+      <div class="vip-options">
+        <article class="vip-card">
+          <h3>VIP-ложа</h3>
+          <p>Отдельная ложа с прямым видом на сцену и обслуживанием за столом.</p>
+          <button class="button button-outline" type="button" data-book data-book-zone="vip_box">Забронировать ложу <span class="arrow" aria-hidden="true"></span></button>
+        </article>
+        <article class="vip-card">
+          <h3>VIP-комната</h3>
+          <p>Закрытая комната с диванами для компании. В основной зал можно выйти в любой момент.</p>
+          <button class="button button-outline" type="button" data-book data-book-zone="vip_room">Забронировать комнату <span class="arrow" aria-hidden="true"></span></button>
+        </article>
       </div>
     </section>
 
@@ -92,6 +135,20 @@
           <span class="gallery-video-label"><i aria-hidden="true"></i> Смотреть видео <small>0:12</small></span>
         </button>
         <div id="gallery-list" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <section class="section private-events" id="private-events" aria-labelledby="private-events-title">
+      <div class="private-card">
+        <div>
+          <h2 id="private-events-title">Частные мероприятия</h2>
+          <p>День рождения, закрытая вечеринка или корпоратив. Формат зависит от числа гостей и от того, нужна ли отдельная комната.</p>
+          <a class="button button-primary" href="#vip">Посмотреть VIP-зоны <span class="arrow" aria-hidden="true"></span></a>
+        </div>
+        <div class="private-details">
+          <h3>Что можно обсудить заранее</h3>
+          <ul><li>Рассадку и время сбора гостей</li><li>Напитки и подачу торта</li><li>Музыкальную программу вечера</li></ul>
+        </div>
       </div>
     </section>
 

@@ -148,8 +148,8 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .filters { display: flex; gap: 7px; flex-wrap: wrap }
 .filters button { padding: 7px 15px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: var(--radius-pill); font-size: 12px }
 .filters button:hover, .filters button.active { border-color: #9a70ca; color: var(--ink); background: #3e235f }
-.evening, .seating { border-bottom: 1px solid var(--line) }
-.evening h2, .seating h2, .gallery h2 { font-size: clamp(40px, 5vw, 72px); text-wrap: balance }
+.evening, .seating, .bar-menu, .vip, .private-events { border-bottom: 1px solid var(--line) }
+.evening h2, .seating h2, .gallery h2, .bar-menu h2, .vip h2, .private-events h2 { font-size: clamp(40px, 5vw, 72px); text-wrap: balance }
 .evening-program, .seating-options { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none }
 .evening-program { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .seating-options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
@@ -159,6 +159,36 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .evening-program h3 { margin-top: 16px }
 .evening-program p, .seating-options p { max-width: 37ch; margin: 12px 0 0; color: var(--muted) }
 .seating-options article { border-radius: var(--radius-media); background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
+.bar-menu { background: #12091f; border-top: 1px solid var(--line) }
+.bar-note { margin: 0; color: var(--muted); font-size: 14px }
+.bar-columns, .vip-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+.bar-category, .vip-card, .private-card {
+  padding: clamp(18px, 3vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.bar-category h3, .vip-card h3, .private-details h3 { font-size: clamp(24px, 3vw, 36px); line-height: 1.15 }
+.bar-category h3 { margin-bottom: 20px }
+.bar-list, .private-details ul { list-style: none; margin: 0; padding: 0 }
+.bar-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line) }
+.bar-list li:last-child { padding-bottom: 0 }
+.bar-list h4 { margin: 0; font: 400 17px/1.3 var(--display) }
+.bar-list p { margin: 5px 0 0; color: var(--muted); font-size: 14px }
+.bar-list strong { flex: 0 0 auto; color: var(--neon); white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums }
+.vip-card { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: 16px; background: radial-gradient(ellipse at top right, #36155b, var(--surface) 75%) }
+.vip-card p, .private-card p { margin: 0; max-width: 46ch; color: var(--muted) }
+.private-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 5vw, 76px);
+  background: linear-gradient(140deg, #2d1649, var(--surface) 70%);
+}
+.private-card h2 { margin: 0 0 16px }
+.private-card .button { margin-top: 21px }
+.private-details h3 { margin-bottom: 14px }
+.private-details li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--muted) }
 .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px }
 .event { border: 1px solid var(--line); border-radius: var(--radius-media); background: var(--surface); min-width: 0 }
 .event-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: calc(var(--radius-media) - 1px) calc(var(--radius-media) - 1px) 0 0; height: clamp(190px, 23vw, 320px); overflow: hidden; color: var(--ink); background: #25123e }
@@ -282,6 +312,8 @@ dialog select { display: block; width: 100%; min-height: 44px; margin-top: 6px; 
   .section-head { align-items: start; flex-direction: column; gap: 16px }
   .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .evening-program, .seating-options { grid-template-columns: 1fr; gap: 10px }
+  .bar-columns, .vip-options, .private-card { grid-template-columns: 1fr }
+  .bar-columns, .vip-options { gap: 10px }
   .gallery-layout { grid-template-columns: 1fr; gap: 8px }
   .gallery-grid { gap: 8px }
   .gallery-video { aspect-ratio: 5/4 }

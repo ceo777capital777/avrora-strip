@@ -133,17 +133,24 @@ function showTicket(event) {
   });
 }
 
-function showBooking(eventId) {
+const bookingZones = {
+  vip_box: 'VIP-ложа',
+  vip_room: 'VIP-комната',
+};
+
+function showBooking(eventId, zoneId) {
+  const zone = bookingZones[zoneId];
   const botName = config.telegramBot.trim().replace(/^@/, '');
   if (/^[A-Za-z0-9_]{5,32}$/.test(botName)) {
     const link = new URL('https://t.me/' + botName);
-    if (eventId) link.searchParams.set('start', 'event_' + eventId);
+    if (zone) link.searchParams.set('start', zoneId);
+    else if (eventId) link.searchParams.set('start', 'event_' + eventId);
     window.location.assign(link.href);
     return;
   }
   showDialog(`
     <p class="eyebrow">Демо · Telegram</p>
-    <h2 id="modal-title">Бронь стола</h2>
+    <h2 id="modal-title">${zone || 'Бронь стола'}</h2>
     <p>Telegram-бот пока не подключён. Здесь можно попробовать выбор вечера и количества гостей.</p>
     <form id="booking-form">
       <label>Вечер <select name="event">${events.map((event) => `
@@ -161,6 +168,7 @@ function showBooking(eventId) {
     showDialog(`
       <p class="eyebrow">Демонстрационная бронь</p>
       <h2 id="modal-title">Параметры заявки</h2>
+      ${zone ? `<p>Зона — ${zone}</p>` : ''}
       <p>${event.name} · ${formattedDate(event)} · Гостей — ${guests}</p>
       <p>Заявка не отправлена. Отправка появится после подключения Telegram-бота.</p>
       <button class="button button-outline" data-close>Готово</button>
@@ -217,7 +225,7 @@ document.addEventListener('click', (click) => {
   if (control.hasAttribute('data-video')) showVideo();
   if (control.hasAttribute('data-photo')) showPhoto(Number(control.dataset.photo));
   if (control.hasAttribute('data-photo-step')) updatePhoto(currentPhoto + Number(control.dataset.photoStep));
-  if (control.hasAttribute('data-book')) showBooking(control.dataset.book);
+  if (control.hasAttribute('data-book')) showBooking(control.dataset.book, control.dataset.bookZone);
   if (control.dataset.event) showEvent(events.find(({ id }) => id === control.dataset.event));
   if (control.dataset.ticket) showTicket(events.find(({ id }) => id === control.dataset.ticket));
 
