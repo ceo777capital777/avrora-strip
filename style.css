@@ -180,12 +180,12 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .evening-program, .seating-options { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none }
 .evening-program { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .seating-options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-.evening-program li, .seating-options article { padding: clamp(18px, 3vw, 36px); border: 1px solid var(--line); background: var(--surface) }
+.evening-program li, .seating-options article { padding: clamp(18px, 3vw, 36px); border: 1px solid var(--line); border-radius: var(--radius-media); background: var(--surface) }
 .evening-program li { border-top-color: #9c64d6 }
 .evening-program h3, .seating-options h3 { font-size: clamp(26px, 3vw, 40px); line-height: 1.05 }
 .evening-program h3 { margin-top: 16px }
 .evening-program p, .seating-options p { max-width: 37ch; margin: 12px 0 0; color: var(--muted) }
-.seating-options article { border-radius: var(--radius-media); background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
+.seating-options article { background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
 .bar-menu { background: #12091f; border-top: 1px solid var(--line) }
 .bar-note { margin: 0; color: var(--muted); font-size: 14px }
 .bar-columns, .bar-visuals, .vip-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
