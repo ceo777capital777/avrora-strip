@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NOCTURNE Moscow — ночной шоу-клуб 18+. Афиша, билеты и бронь столов.">
+  <meta name="theme-color" content="#000000">
+  <title>NOCTURNE Moscow — ночной шоу-клуб</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="hero.js" defer></script>
+</head>
+<body>
+  <header class="header" id="top">
+    <a class="brand" href="#top" aria-label="Nocturne Moscow, главная"><span class="moon" aria-hidden="true">☾</span><span>NOCTURNE<small>MOSCOW</small></span></a>
+    <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="site-nav"><span aria-hidden="true"></span></button>
+    <nav id="site-nav" aria-label="Основная навигация">
+      <a href="#events">Афиша</a>
+      <a href="#gallery">Атмосфера</a>
+      <a href="#visit">Гостям</a>
+    </nav>
+    <button class="button header-book" data-book>Бронь стола <span aria-hidden="true">↗</span></button>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="main-title">
+      <div class="solar" aria-hidden="true">
+        <img src="assets/solar-ring.jpg" alt="" width="1663" height="940" fetchpriority="high">
+        <video id="solar-video" data-src="assets/solar-ring.mp4" muted loop playsinline preload="none"></video>
+      </div>
+      <div class="hero-copy">
+        <p class="hero-badge"><span>18+</span> Ночной шоу-клуб <i aria-hidden="true"></i></p>
+        <h1 id="main-title">
+          <span class="hero-title-line"><span>Москва</span></span>
+          <span class="hero-title-line"><span>после полуночи</span></span>
+        </h1>
+        <p class="intro">Шоу на сцене, авторские коктейли и DJ-сеты до утра.</p>
+        <div class="actions">
+          <a class="button hero-primary" href="#events">Смотреть афишу</a>
+          <button class="button hero-secondary" data-book>Бронь стола <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+      <button class="motion-control" type="button" aria-label="Приостановить анимацию фона" hidden><span aria-hidden="true"></span></button>
+    </section>
+
+    <div class="club-line">
+      <span><i class="dot"></i> Шоу и DJ-сеты</span>
+      <span>ПТ–СБ <b>22:00–06:00</b></span>
+      <span>Вход 18+ <i class="divider"></i> Вечерний дресс-код</span>
+    </div>
+
+    <section class="section events" id="events" aria-labelledby="events-title">
+      <div class="section-head">
+        <div><p class="eyebrow"><span class="dot"></span> Ближайшие вечера</p><h2 id="events-title">Афиша</h2></div>
+        <div class="filters" aria-label="Фильтр афиши">
+          <button type="button" class="active" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="show" aria-pressed="false">Шоу</button>
+          <button type="button" data-filter="dj" aria-pressed="false">DJ-сеты</button>
+        </div>
+      </div>
+      <div id="event-list" class="event-grid"></div>
+    </section>
+
+    <section class="section gallery" id="gallery" aria-labelledby="gallery-title">
+      <div class="section-head">
+        <div><p class="eyebrow"><span class="dot"></span> Внутри клуба</p><h2 id="gallery-title">Атмосфера</h2></div>
+        <button class="button button-outline" data-video>Смотреть видео <span aria-hidden="true">↗</span></button>
+      </div>
+      <div id="gallery-list" class="gallery-grid"></div>
+    </section>
+
+    <section class="section visit" id="visit" aria-labelledby="visit-title">
+      <div>
+        <p class="eyebrow"><span class="dot"></span> Информация для гостей</p>
+        <h2 id="visit-title">Ваш стол<br><em>на этот вечер</em></h2>
+        <button class="button button-primary" data-book>Бронь в Telegram <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="visit-info">
+        <details open><summary>Когда открыт клуб?</summary><p>По пятницам и субботам с 22:00 до 06:00. Время начала шоу указано в афише.</p></details>
+        <details><summary>Какие правила входа?</summary><p>Клуб 18+. На входе могут попросить документ. Дресс-код — вечерний.</p></details>
+        <details><summary>Как подтвердить бронь?</summary><p>Выбери вечер и количество гостей в Telegram-боте. Подтверждение придёт отдельным сообщением.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand" href="#top"><span class="moon" aria-hidden="true">☾</span><span>NOCTURNE<small>MOSCOW</small></span></a>
+    <p>Демонстрационный сайт вымышленного клуба</p>
+    <span class="age">18+</span>
+  </footer>
+
+  <dialog id="modal" aria-labelledby="modal-title">
+    <button class="close" type="button" aria-label="Закрыть" data-close autofocus>×</button>
+    <div id="modal-content"></div>
+  </dialog>
+</body>
+</html>

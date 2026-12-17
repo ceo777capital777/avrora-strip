@@ -1,0 +1,218 @@
+const events = [
+  {
+    id: 'velvet', name: 'Velvet Hour', category: 'show', label: 'Шоу-программа',
+    image: 'assets/velvet.jpg', offset: 0, time: '23:30', price: 3500,
+    summary: 'Сценическое шоу и DJ-сет после полуночи.',
+    description: 'Вечер открывает сольный номер на главной сцене. После шоу — DJ-сет с диско и хаусом.',
+  },
+  {
+    id: 'rouge', name: 'Rouge Room', category: 'show', label: 'Шоу-программа',
+    image: 'assets/rouge.jpg', offset: 1, time: '00:00', price: 4200,
+    summary: 'Танцевальные номера под живой вокал.',
+    description: 'Красный свет, живой вокал и сольные танцевальные номера. Шоу начинается в полночь после открытия дверей.',
+  },
+  {
+    id: 'after', name: 'After Dark', category: 'dj', label: 'DJ-сет',
+    image: 'assets/after.jpg', offset: 7, time: '23:00', price: 2800,
+    summary: 'Ночной сет с хаусом и электроникой.',
+    description: 'Хаус, электроника и приглашённый DJ. Танцпол открыт до утра.',
+  },
+];
+
+const moscowDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format();
+const firstFriday = new Date(moscowDay + 'T00:00:00Z');
+firstFriday.setUTCDate(firstFriday.getUTCDate() + (5 - firstFriday.getUTCDay() + 7) % 7);
+const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', weekday: 'short', timeZone: 'UTC',
+});
+const rubles = new Intl.NumberFormat('ru-RU', {
+  style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
+});
+const formattedDate = (event) => {
+  const date = new Date(firstFriday);
+  date.setUTCDate(date.getUTCDate() + event.offset);
+  return dateFormat.format(date);
+};
+
+const config = window.nocturneConfig;
+const modal = document.querySelector('#modal');
+const content = document.querySelector('#modal-content');
+const eventList = document.querySelector('#event-list');
+const gallery = document.querySelector('#gallery-list');
+let activeFilter = 'all';
+
+function renderEvents() {
+  eventList.innerHTML = events
+    .filter((event) => activeFilter === 'all' || event.category === activeFilter)
+    .map((event) => `
+      <article class="event">
+        <button class="event-media" type="button" data-event="${event.id}" aria-label="Подробнее о ${event.name}">
+          <img src="${event.image}" alt="" loading="lazy">
+          <span class="event-date">${formattedDate(event)}</span>
+        </button>
+        <div class="event-body">
+          <div class="eyebrow">${event.label}</div>
+          <h3>${event.name}</h3>
+          <p>${event.summary}</p>
+          <div class="event-bottom">
+            <strong>${rubles.format(event.price)}</strong>
+            <button type="button" class="button button-outline" data-ticket="${event.id}">Купить билет <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+      </article>
+    `).join('');
+}
+
+function renderGallery() {
+  for (const [index, photo] of config.gallery.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'gallery-tile';
+    button.dataset.photo = index;
+    button.setAttribute('aria-label', 'Увеличить фото. ' + photo.alt);
+    const image = new Image();
+    image.src = photo.src;
+    image.alt = photo.alt;
+    image.loading = 'lazy';
+    button.append(image);
+    gallery.append(button);
+  }
+}
+
+function showDialog(markup) {
+  content.innerHTML = markup;
+  if (!modal.open) modal.showModal();
+  modal.querySelector('[data-close]').focus();
+}
+
+function showEvent(event) {
+  showDialog(`
+    <p class="eyebrow">${event.label} · 18+</p>
+    <h2 id="modal-title">${event.name}</h2>
+    <p>${formattedDate(event)} · Двери в 22:00 · Начало в ${event.time}</p>
+    <p>${event.description}</p>
+    <div class="dialog-actions">
+      <button class="button button-primary" data-ticket="${event.id}">Купить билет · ${rubles.format(event.price)}</button>
+      <button class="button button-outline" data-book="${event.id}">Бронь стола <span aria-hidden="true">↗</span></button>
+    </div>
+  `);
+}
+
+function showTicket(event) {
+  showDialog(`
+    <p class="eyebrow">Демонстрационное оформление</p>
+    <h2 id="modal-title">${event.name}</h2>
+    <p>${formattedDate(event)} · ${event.time} · 18+</p>
+    <form id="ticket-form">
+      <label>Количество билетов <select name="quantity">
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+      </select></label>
+      <p>Итого <strong><output aria-live="polite">${rubles.format(event.price)}</output></strong></p>
+      <button class="button button-primary" type="submit">Оформить тестовый билет</button>
+    </form>
+  `);
+  const form = document.querySelector('#ticket-form');
+  const quantity = form.elements.quantity;
+  form.addEventListener('change', () => {
+    form.querySelector('output').value = rubles.format(event.price * Number(quantity.value));
+  });
+  form.addEventListener('submit', (submission) => {
+    submission.preventDefault();
+    const orderId = 'DEMO-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+    showDialog(`
+      <p class="eyebrow">${orderId}</p>
+      <h2 id="modal-title">Тестовый билет оформлен</h2>
+      <p>${event.name} · ${formattedDate(event)} · ${event.time}</p>
+      <p>Билетов — ${quantity.value}. Тестовая сумма — ${rubles.format(event.price * Number(quantity.value))}.</p>
+      <p>Деньги не списаны.</p>
+      <button class="button button-outline" data-close>Готово</button>
+    `);
+  });
+}
+
+function showBooking(eventId) {
+  const botName = config.telegramBot.trim().replace(/^@/, '');
+  if (/^[A-Za-z0-9_]{5,32}$/.test(botName)) {
+    const link = new URL('https://t.me/' + botName);
+    if (eventId) link.searchParams.set('start', 'event_' + eventId);
+    window.location.assign(link.href);
+    return;
+  }
+  showDialog(`
+    <p class="eyebrow">Демо · Telegram</p>
+    <h2 id="modal-title">Бронь стола</h2>
+    <p>Telegram-бот пока не подключён. Здесь можно попробовать выбор вечера и количества гостей.</p>
+    <form id="booking-form">
+      <label>Вечер <select name="event">${events.map((event) => `
+        <option value="${event.id}" ${event.id === eventId ? 'selected' : ''}>${event.name} · ${formattedDate(event)}</option>
+      `).join('')}</select></label>
+      <label>Гостей <select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <p><button class="button button-primary" type="submit">Проверить заявку</button></p>
+    </form>
+  `);
+  const form = document.querySelector('#booking-form');
+  form.addEventListener('submit', (submission) => {
+    submission.preventDefault();
+    const event = events.find(({ id }) => id === form.elements.event.value);
+    const guests = form.elements.guests.value;
+    showDialog(`
+      <p class="eyebrow">Демонстрационная бронь</p>
+      <h2 id="modal-title">Параметры заявки</h2>
+      <p>${event.name} · ${formattedDate(event)} · Гостей — ${guests}</p>
+      <p>Заявка не отправлена. Отправка появится после подключения Telegram-бота.</p>
+      <button class="button button-outline" data-close>Готово</button>
+    `);
+  });
+}
+
+function showVideo() {
+  showDialog(`
+    <h2 id="modal-title">Видео из клуба</h2>
+    <video src="assets/club.mp4" poster="assets/hero.jpg" controls playsinline preload="metadata"></video>
+  `);
+  const video = content.querySelector('video');
+  video.play().catch(() => {});
+}
+
+function showPhoto(index) {
+  const photo = config.gallery[index];
+  showDialog('<h2 id="modal-title">Атмосфера клуба</h2>');
+  const image = new Image();
+  image.src = photo.src;
+  image.alt = photo.alt;
+  content.append(image);
+}
+
+document.addEventListener('click', (click) => {
+  if (click.target === modal) {
+    modal.close();
+    return;
+  }
+
+  const control = click.target.closest('button');
+  if (!control) return;
+
+  if (control.hasAttribute('data-close')) modal.close();
+  if (control.hasAttribute('data-video')) showVideo();
+  if (control.hasAttribute('data-photo')) showPhoto(Number(control.dataset.photo));
+  if (control.hasAttribute('data-book')) showBooking(control.dataset.book);
+  if (control.dataset.event) showEvent(events.find(({ id }) => id === control.dataset.event));
+  if (control.dataset.ticket) showTicket(events.find(({ id }) => id === control.dataset.ticket));
+
+  if (control.dataset.filter) {
+    activeFilter = control.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach((filter) => {
+      const active = filter === control;
+      filter.classList.toggle('active', active);
+      filter.setAttribute('aria-pressed', String(active));
+    });
+    renderEvents();
+  }
+});
+
+modal.addEventListener('close', () => content.replaceChildren());
+
+renderEvents();
+renderGallery();
