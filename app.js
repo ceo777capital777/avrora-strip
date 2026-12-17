@@ -42,6 +42,7 @@ const content = document.querySelector('#modal-content');
 const eventList = document.querySelector('#event-list');
 const gallery = document.querySelector('#gallery-list');
 let activeFilter = 'all';
+let currentPhoto = 0;
 
 function renderEvents() {
   eventList.innerHTML = events
@@ -71,10 +72,10 @@ function renderGallery() {
     button.type = 'button';
     button.className = 'gallery-tile';
     button.dataset.photo = index;
-    button.setAttribute('aria-label', 'Увеличить фото. ' + photo.alt);
+    button.setAttribute('aria-label', 'Открыть кадр. ' + photo.alt);
     const image = new Image();
     image.src = photo.src;
-    image.alt = photo.alt;
+    image.alt = '';
     image.loading = 'lazy';
     button.append(image);
     gallery.append(button);
@@ -177,12 +178,30 @@ function showVideo() {
 }
 
 function showPhoto(index) {
-  const photo = config.gallery[index];
-  showDialog('<h2 id="modal-title">Атмосфера клуба</h2>');
-  const image = new Image();
+  showDialog(`
+    <h2 id="modal-title">Кадры из клуба</h2>
+    <figure class="photo-viewer">
+      <img alt="">
+      <figcaption class="photo-caption" aria-live="polite"></figcaption>
+      <div class="photo-controls" ${config.gallery.length < 2 ? 'hidden' : ''}>
+        <button class="button button-outline" type="button" data-photo-step="-1" aria-label="Предыдущий кадр">←</button>
+        <span class="photo-position" aria-hidden="true"></span>
+        <button class="button button-outline" type="button" data-photo-step="1" aria-label="Следующий кадр">→</button>
+      </div>
+    </figure>
+  `);
+  updatePhoto(index);
+}
+
+function updatePhoto(index) {
+  const total = config.gallery.length;
+  currentPhoto = (index + total) % total;
+  const photo = config.gallery[currentPhoto];
+  const image = content.querySelector('.photo-viewer img');
   image.src = photo.src;
-  image.alt = photo.alt;
-  content.append(image);
+  content.querySelector('.photo-caption').textContent =
+    `Кадр ${currentPhoto + 1} из ${total}. ${photo.alt}`;
+  content.querySelector('.photo-position').textContent = `${currentPhoto + 1} / ${total}`;
 }
 
 document.addEventListener('click', (click) => {
@@ -197,6 +216,7 @@ document.addEventListener('click', (click) => {
   if (control.hasAttribute('data-close')) modal.close();
   if (control.hasAttribute('data-video')) showVideo();
   if (control.hasAttribute('data-photo')) showPhoto(Number(control.dataset.photo));
+  if (control.hasAttribute('data-photo-step')) updatePhoto(currentPhoto + Number(control.dataset.photoStep));
   if (control.hasAttribute('data-book')) showBooking(control.dataset.book);
   if (control.dataset.event) showEvent(events.find(({ id }) => id === control.dataset.event));
   if (control.dataset.ticket) showTicket(events.find(({ id }) => id === control.dataset.ticket));
@@ -209,6 +229,14 @@ document.addEventListener('click', (click) => {
       filter.setAttribute('aria-pressed', String(active));
     });
     renderEvents();
+  }
+});
+
+modal.addEventListener('keydown', (event) => {
+  if (config.gallery.length < 2 || !content.querySelector('.photo-viewer')) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    updatePhoto(currentPhoto + (event.key === 'ArrowLeft' ? -1 : 1));
   }
 });
 

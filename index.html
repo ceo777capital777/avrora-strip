@@ -17,7 +17,7 @@
     <button class="menu-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="site-nav"><span aria-hidden="true"></span></button>
     <nav id="site-nav" aria-label="Основная навигация">
       <a href="#events">Афиша</a>
-      <a href="#gallery">Атмосфера</a>
+      <a href="#gallery">Галерея</a>
       <a href="#visit">Гостям</a>
     </nav>
     <button class="button header-book" data-book>Бронь стола <span class="arrow" aria-hidden="true"></span></button>
@@ -46,6 +46,18 @@
       <span>Вход 18+ <i class="divider"></i> Вечерний дресс-код</span>
     </div>
 
+    <section class="section evening" aria-labelledby="evening-title">
+      <div class="section-head">
+        <h2 id="evening-title">Как проходит вечер</h2>
+        <a class="button button-outline" href="#events">Выбрать вечер</a>
+      </div>
+      <ol class="evening-program">
+        <li><span class="eyebrow">С 22:00</span><h3>Открытие дверей</h3><p>Начни вечер за баром или за своим столом. До шоу можно заказать коктейли.</p></li>
+        <li><span class="eyebrow">По афише</span><h3>Шоу на сцене</h3><p>Сольные танцевальные номера и выступления под живой вокал. Состав программы зависит от вечера.</p></li>
+        <li><span class="eyebrow">До 06:00</span><h3>Ночной сет</h3><p>После выступлений программа продолжается на танцполе с хаусом и электроникой.</p></li>
+      </ol>
+    </section>
+
     <section class="section events" id="events" aria-labelledby="events-title">
       <div class="section-head">
         <div><p class="eyebrow"><span class="dot"></span> Ближайшие вечера</p><h2 id="events-title">Афиша</h2></div>
@@ -58,12 +70,29 @@
       <div id="event-list" class="event-grid"></div>
     </section>
 
+    <section class="section seating" aria-labelledby="seating-title">
+      <div class="section-head">
+        <h2 id="seating-title">Столы и зоны</h2>
+        <button class="button button-primary" type="button" data-book>Забронировать стол <span class="arrow" aria-hidden="true"></span></button>
+      </div>
+      <div class="seating-options">
+        <article><h3>У сцены</h3><p>Столики в основном зале с видом на сцену. Подойдут, если хочется смотреть шоу вблизи.</p></article>
+        <article><h3>Лаунж</h3><p>Мягкие диваны в глубине зала для компании, которая хочет расположиться отдельно от танцпола.</p></article>
+      </div>
+    </section>
+
     <section class="section gallery" id="gallery" aria-labelledby="gallery-title">
       <div class="section-head">
-        <div><p class="eyebrow"><span class="dot"></span> Внутри клуба</p><h2 id="gallery-title">Атмосфера</h2></div>
-        <button class="button button-outline" data-video>Смотреть видео <span class="arrow" aria-hidden="true"></span></button>
+        <div><p class="eyebrow"><span class="dot"></span> Внутри клуба</p><h2 id="gallery-title">Галерея клуба</h2></div>
+        <p class="gallery-summary">Видео и стоп-кадры с клубного вечера</p>
       </div>
-      <div id="gallery-list" class="gallery-grid"></div>
+      <div class="gallery-layout">
+        <button class="gallery-tile gallery-video" type="button" data-video aria-label="Смотреть видео из клуба, 12 секунд">
+          <img src="assets/hero.jpg" alt="" loading="lazy" width="720" height="1280">
+          <span class="gallery-video-label"><i aria-hidden="true"></i> Смотреть видео <small>0:12</small></span>
+        </button>
+        <div id="gallery-list" class="gallery-grid"></div>
+      </div>
     </section>
 
     <section class="section visit" id="visit" aria-labelledby="visit-title">
