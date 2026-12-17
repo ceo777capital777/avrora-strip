@@ -158,7 +158,7 @@ h2 { font-size: clamp(56px, 6vw, 90px); letter-spacing: -.06em; line-height: .95
 .evening-program h3, .seating-options h3 { font-size: clamp(26px, 3vw, 40px); line-height: 1.05 }
 .evening-program h3 { margin-top: 16px }
 .evening-program p, .seating-options p { max-width: 37ch; margin: 12px 0 0; color: var(--muted) }
-.seating-options article { background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
+.seating-options article { border-radius: var(--radius-media); background: linear-gradient(140deg, #28123e, var(--surface) 72%) }
 .event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px }
 .event { border: 1px solid var(--line); border-radius: var(--radius-media); background: var(--surface); min-width: 0 }
 .event-media { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: calc(var(--radius-media) - 1px) calc(var(--radius-media) - 1px) 0 0; height: clamp(190px, 23vw, 320px); overflow: hidden; color: var(--ink); background: #25123e }
