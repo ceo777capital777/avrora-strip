@@ -313,7 +313,21 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 button:disabled { opacity: .42; cursor: default }
 .stage { position: fixed; inset: 0; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 60% 48%, #2d1840, #110b1b 65%, #0b0712) }
 .stage::after { content: ''; pointer-events: none; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, #0d0815bb, transparent 19%, transparent 76%, #0c0814dd) }
-#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none }
+.stage[data-mode="walk"].has-photo::after {
+  background:
+    linear-gradient(180deg, #08050bd1, transparent 17%, transparent 69%, #08050bee),
+    linear-gradient(90deg, #0b0615cc, #0b06155c 21%, transparent 52%);
+}
+#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; transition: opacity .42s var(--ease) }
+.photo-view { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .42s var(--ease) }
+.photo-view img {
+  position: absolute; top: 50%; left: 50%; max-width: none; opacity: 0;
+  transform: translate(-50%, -50%); transition: opacity .56s var(--ease), filter .45s var(--ease);
+  filter: brightness(var(--photo-brightness, 1)) saturate(var(--photo-saturation, 1));
+}
+.photo-view .active { opacity: 1 }
+.stage[data-mode="walk"].has-photo .photo-view { opacity: 1 }
+.stage[data-mode="walk"].has-photo #scene { opacity: 0 }
 .stage[data-mode="walk"] #scene { cursor: grab }
 .stage[data-mode="walk"] #scene:active { cursor: grabbing }
 .top, .sidebar, .route, .map, .hotspots, .visit-card { position: absolute; z-index: 2 }
@@ -346,6 +360,7 @@ button:disabled { opacity: .42; cursor: default }
 h1, h2 { margin: 0; font-family: var(--display); line-height: .96; letter-spacing: -.025em; font-weight: 900; font-stretch: 78%; text-transform: uppercase }
 h1 { font-size: calc(58 * var(--u)); text-wrap: balance; text-shadow: 0 1px 14px #11091a }
 .scene-copy { margin: calc(14 * var(--u)) 0 calc(18 * var(--u)); max-width: 32ch; color: var(--muted); font-size: calc(15 * var(--u)); text-shadow: 0 1px 7px #0e0913 }
+.has-photo[data-mode="walk"] .scene-copy { color: #eadcee }
 .card { border: 1px solid var(--line); border-radius: calc(16 * var(--u)); background: var(--card); box-shadow: 0 calc(10 * var(--u)) calc(35 * var(--u)) #08040e72 }
 .settings { padding: calc(11 * var(--u)) calc(15 * var(--u)); width: min(100%, calc(259 * var(--u))) }
 .settings summary { padding: calc(6 * var(--u)) 0; cursor: pointer; color: var(--ink); font: 800 calc(14 * var(--u))/1.25 var(--display) }
@@ -425,6 +440,7 @@ h1 { font-size: calc(58 * var(--u)); text-wrap: balance; text-shadow: 0 1px 14px
   .route-controls .pill { min-height: 32px; padding: 5px 7px; font-size: 11px }
   .route-controls .move { padding-inline: 8px; font-size: 14px }
   .controls-hint { font-size: 10px }
+  .stage[data-mode="walk"].has-photo::after { background: linear-gradient(180deg, #090510ed, #090510a3 23%, transparent 44%, transparent 70%, #090510f0) }
   .keyboard-hint { display: none }
   .touch-hint { display: inline }
   .hotspot { padding: 4px 7px 4px 4px; min-height: 28px; gap: 4px; font-size: 10px }
@@ -444,22 +460,26 @@ h1 { font-size: calc(58 * var(--u)); text-wrap: balance; text-shadow: 0 1px 14px
 </style>
 </head>
 <body>
-<main id="tour" class="stage" data-mode="model" aria-label="Интерактивный тур по клубу">
+<main id="tour" class="stage" data-mode="walk" aria-label="Интерактивный тур по клубу">
+  <div id="photo-view" class="photo-view" aria-hidden="true">
+    <img src="assets/tour/entry.webp" alt="" decoding="async" fetchpriority="high">
+    <img alt="" decoding="async">
+  </div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <div id="hotspots" class="hotspots" aria-label="Точки интереса"></div>
   <header class="top">
     <a class="brand" href="./" aria-label="Вернуться на сайт NOCTURNE Moscow"><span class="brand-mark" aria-hidden="true">☾</span><span><strong>NOCTURNE</strong><small>На сайт клуба</small></span></a>
     <nav class="mode-tabs" aria-label="Режим просмотра">
-      <button class="pill active" type="button" data-mode="model" aria-pressed="true">Макет</button>
-      <button class="pill" type="button" data-mode="walk" aria-pressed="false">Прогулка</button>
+      <button class="pill" type="button" data-mode="model" aria-pressed="false">Макет</button>
+      <button class="pill active" type="button" data-mode="walk" aria-pressed="true">Прогулка</button>
       <button class="pill" type="button" data-mode="plan" aria-pressed="false">План</button>
     </nav>
     <button class="pill visit-toggle" id="visit-toggle" type="button" aria-expanded="false" aria-controls="visit-card">Мой визит <span id="visit-count">0</span></button>
   </header>
   <aside class="sidebar">
-    <p class="eyebrow" id="scene-kicker">Виртуальный тур</p>
-    <h1 id="scene-title">Клуб в 3D</h1>
-    <p class="scene-copy" id="scene-copy">Выбери зону на макете, чтобы пройти внутрь.</p>
+    <p class="eyebrow" id="scene-kicker">Остановка 1 из 5</p>
+    <h1 id="scene-title">Вход</h1>
+    <p class="scene-copy" id="scene-copy">Фонари и двери клуба. Отсюда начинается прогулка.</p>
     <details class="settings card" id="settings">
       <summary>Настройки сцены</summary>
       <div class="switches">
@@ -512,18 +532,18 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width: 820px)');
 
 const stops = [
-  { title: 'Вход', copy: 'Фонари и двери клуба. Отсюда начинается прогулка.', eye: [0,1.63,9.3], yaw: 0, pin: [0,.9,7.3] },
-  { title: 'Танцпол', copy: 'Главный зал и круглая сцена. Поверни камеру, чтобы увидеть бар и ложи.', eye: [.1,1.65,2.4], yaw: -.05, pin: [0,.55,-.7] },
-  { title: 'Бар', copy: 'Стойка с авторскими коктейлями. Бирюзовые метки добавляют позиции в «Мой визит».', eye: [-3.3,1.6,-.60], yaw: -1.59, pin: [-6.15,1.45,-1.7] },
-  { title: 'VIP-ложа', copy: 'Отдельный стол в боковой ложе. Камеру можно повернуть к сцене.', eye: [5.05,1.6,-3.3], yaw: 1.38, pin: [6,.66,-3.6] },
-  { title: 'VIP-комната', copy: 'Изолированная комната с диванами и собственным столом.', eye: [4.75,1.6,2.15], yaw: 1.05, pin: [6,.65,2.7] },
+  { title: 'Вход', copy: 'Фонари и двери клуба. Отсюда начинается прогулка.', photo: 'entry', eye: [0,1.63,9.3], yaw: 0, pin: [0,.9,7.3] },
+  { title: 'Танцпол', copy: 'Круглая сцена, бар слева и VIP-ложи по краям зала.', photo: 'floor', eye: [.1,1.65,2.4], yaw: -.05, pin: [0,.55,-.7] },
+  { title: 'Бар', copy: 'Стойка с авторскими коктейлями. Бирюзовые метки добавляют позиции в «Мой визит».', photo: 'bar', eye: [-3.3,1.6,-.60], yaw: -1.59, pin: [-6.15,1.45,-1.7] },
+  { title: 'VIP-ложа', copy: 'Отдельный стол в боковой ложе с видом на сцену.', photo: 'vip-box', eye: [5.05,1.6,-3.3], yaw: 1.38, pin: [6,.66,-3.6] },
+  { title: 'VIP-комната', copy: 'Изолированная комната с диванами и собственным столом.', photo: 'vip-room', eye: [4.75,1.6,2.15], yaw: 1.05, pin: [6,.65,2.7] },
 ];
 const picks = [
-  { stop: 1, title: 'Танцпол', marker: 'Добавить танцпол', point: [.15,.65,-1.5] },
-  { stop: 2, title: 'Violet Hour', marker: 'Violet Hour', point: [-5.64,1.38,-1.2] },
-  { stop: 2, title: 'Blackberry Tonic', marker: 'Blackberry Tonic', point: [-5.67,1.37,.12] },
-  { stop: 3, title: 'VIP-ложа', marker: 'Добавить VIP-ложу', point: [6.9,.8,-3.4] },
-  { stop: 4, title: 'VIP-комната', marker: 'Добавить VIP-комнату', point: [6.36,.8,2.1] },
+  { stop: 1, title: 'Танцпол', marker: 'Добавить танцпол', point: [.15,.65,-1.5], photoPoint: [.5,.63] },
+  { stop: 2, title: 'Violet Hour', marker: 'Violet Hour', point: [-5.64,1.38,-1.2], photoPoint: [.49,.49] },
+  { stop: 2, title: 'Blackberry Tonic', marker: 'Blackberry Tonic', point: [-5.67,1.37,.12], photoPoint: [.59,.57] },
+  { stop: 3, title: 'VIP-ложа', marker: 'Добавить VIP-ложу', point: [6.9,.8,-3.4], photoPoint: [.55,.69] },
+  { stop: 4, title: 'VIP-комната', marker: 'Добавить VIP-комнату', point: [6.36,.8,2.1], photoPoint: [.51,.63] },
 ];
 const settings = { lights: true, neon: true, street: true, bottles: true, door: true };
 const selection = new Set();
@@ -925,12 +945,12 @@ const aisle = [
   [[2.6,1.64,1.55],[3.77,1.63,1.7]],
 ];
 
-let mode='model', stop=0, yaw=0, pitch=0;
-let roof=0, door=1, inside=false;
-let camera=overview(mode);
+let mode='walk', stop=0, yaw=0, pitch=0;
+let roof=1, door=1, inside=true;
+let camera=eyeView(stops[0].eye,0);
 let transition=null, framePending=false, previousTime=performance.now();
 let viewportWidth=1,viewportHeight=1;
-let renderer;
+let renderer, hasWebGL=false;
 let wheelTime=-Infinity;
 let pointer=null;
 const hotspotLayer=document.querySelector('#hotspots');
@@ -942,6 +962,8 @@ const sceneKicker=document.querySelector('#scene-kicker');
 const sceneTitle=document.querySelector('#scene-title');
 const sceneCopy=document.querySelector('#scene-copy');
 const settingsPanel=document.querySelector('#settings');
+const photoView=document.querySelector('#photo-view');
+const photoFrames=[...photoView.querySelectorAll('img')];
 const mapPanel=document.querySelector('#map-panel');
 const mapCanvas=document.querySelector('#mini');
 const mapContext=mapCanvas.getContext('2d');
@@ -951,8 +973,9 @@ const visitList=document.querySelector('#visit-list');
 const visitCount=document.querySelector('#visit-count');
 const visitEmpty=document.querySelector('#visit-empty');
 const status=document.querySelector('#status');
+let photoFrame=null, photoRequest=0, photoBounds=null;
 
-function makeHotspot(label,symbol,data,value,point,room=null) {
+function makeHotspot(label,symbol,data,value,point,room=null,photoPoint=null) {
   const button=document.createElement('button');
   const icon=document.createElement('i');
   icon.textContent=symbol;
@@ -964,12 +987,69 @@ function makeHotspot(label,symbol,data,value,point,room=null) {
   button.append(icon,document.createTextNode(label));
   if(data==='pick') button.setAttribute('aria-pressed','false');
   hotspotLayer.append(button);
-  return {button,point,room};
+  return {button,point,room,photoPoint};
 }
 const markers=[
   ...stops.map((item,index)=>makeHotspot(item.title,String(index+1),'go',index,item.pin)),
-  ...picks.map((item,index)=>makeHotspot(item.marker,'+','pick',index,item.point,item.stop)),
+  makeHotspot('Войти в клуб','›','go',1,[0,1.30,6],0,[.52,.62]),
+  ...picks.map((item,index)=>makeHotspot(item.marker,'+','pick',index,item.point,item.stop,item.photoPoint)),
 ];
+
+function photoFile() {
+  if(stop===0 && !settings.door) return 'entry-closed';
+  if(stop===2 && !settings.bottles) return 'bar-empty';
+  return stops[stop].photo;
+}
+
+function syncPhotoLighting() {
+  const brightness=stop===0 ? (settings.street?1:.64) : (settings.lights?1:.65);
+  photoView.style.setProperty('--photo-brightness',brightness*(settings.neon?1:.83));
+  photoView.style.setProperty('--photo-saturation',settings.neon?1:.47);
+}
+
+function presentWalkPhoto() {
+  const name=photoFile();
+  const request=++photoRequest;
+  if(photoFrame?.dataset.photo===name) {
+    stage.classList.add('has-photo');
+    requestDraw();
+    return;
+  }
+  const frame=photoFrames.find((item)=>item!==photoFrame);
+  frame.src='assets/tour/'+name+'.webp';
+  frame.decode().then(()=>{
+    if(request!==photoRequest||mode!=='walk') return;
+    frame.dataset.photo=name;
+    if(photoFrame) photoFrame.classList.remove('active');
+    photoFrame=frame;
+    placePhoto();
+    frame.classList.add('active');
+    stage.classList.add('has-photo');
+    fallback.hidden=true;
+    if(!reducedMotion.matches) frame.animate([{scale:1.04},{scale:1}],{duration:860,easing:'cubic-bezier(.2,.7,.2,1)'});
+    requestDraw();
+  }).catch(()=>{
+    if(request===photoRequest) {
+      if(hasWebGL) stage.classList.remove('has-photo');
+      else if(!photoFrame) fallback.hidden=false;
+      requestDraw();
+    }
+  });
+}
+
+function placePhoto() {
+  if(!photoFrame||mode!=='walk') return;
+  const ratio=Math.max(viewportWidth/photoFrame.naturalWidth,viewportHeight/photoFrame.naturalHeight)*1.13;
+  const width=photoFrame.naturalWidth*ratio, height=photoFrame.naturalHeight*ratio;
+  const x=-clamp((yaw-stops[stop].yaw)/.86,-1,1)*Math.min((width-viewportWidth)/2,viewportWidth*(compact.matches?.61:.16));
+  const verticalRoom=(height-viewportHeight)/2;
+  const offset=stop===0?verticalRoom*.56:0;
+  const y=clamp(offset+clamp(pitch/.56,-1,1)*Math.min(verticalRoom,viewportHeight*.105),-verticalRoom,verticalRoom);
+  photoFrame.style.width=width+'px';
+  photoFrame.style.height=height+'px';
+  photoFrame.style.transform=`translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  photoBounds={left:(viewportWidth-width)/2+x,top:(viewportHeight-height)/2+y,width,height};
+}
 
 function updateInterface() {
   stage.dataset.mode=mode;
@@ -990,10 +1070,14 @@ function updateInterface() {
   sceneTitle.textContent=mode==='walk'?stops[stop].title:mode==='plan'?'План клуба':'Клуб в 3D';
   sceneCopy.textContent=mode==='walk'?stops[stop].copy:mode==='plan'?'Выбери остановку на плане, чтобы спуститься в зал.':'Выбери зону на макете, чтобы пройти внутрь.';
   status.textContent=sceneTitle.textContent;
+  syncPhotoLighting();
 }
 function setSetting(key,value) {
   settings[key]=value;
   switchButtons.find((button)=>button.dataset.setting===key).setAttribute('aria-checked',String(value));
+  syncPhotoLighting();
+  if(mode==='walk' && (!transition || stage.classList.contains('has-photo')) &&
+    ((key==='door'&&stop===0)||(key==='bottles'&&stop===2))) presentWalkPhoto();
   requestDraw();
 }
 function updateVisit() {
@@ -1064,6 +1148,8 @@ function navigate(nextMode,nextStop=stop) {
       phases.push(...walkPhases(fromStop,stop));
     }
   } else {
+    photoRequest++;
+    stage.classList.remove('has-photo');
     phases.push({view:overview(mode),ms:660,roof:0,inside:false});
   }
   const last=phases.at(-1);
@@ -1076,6 +1162,7 @@ function navigate(nextMode,nextStop=stop) {
     transition={phases, index:0, started:performance.now(), from:camera, roofFrom:roof};
   }
   updateInterface();
+  if(mode==='walk'&&(fromMode==='walk'||reducedMotion.matches)) presentWalkPhoto();
   requestDraw();
 }
 function move(direction) {
@@ -1127,15 +1214,21 @@ function drawMap() {
 
 function positionHotspots(view,projection) {
   for(const marker of markers) {
-    const {button,point,room}=marker;
+    const {button,point,room,photoPoint}=marker;
     if(transition || (mode==='walk'?room!==stop:room!==null)) {
       button.hidden=true;
       continue;
     }
-    const position=multiplyPoint(projection,multiplyPoint(view,[...point,1]));
-    if(position[3]<=0) {button.hidden=true;continue;}
-    const x=(position[0]/position[3]*.5+.5)*viewportWidth;
-    const y=(.5-position[1]/position[3]*.5)*viewportHeight;
+    let x,y;
+    if(mode==='walk' && photoPoint && photoBounds && stage.classList.contains('has-photo')) {
+      x=photoBounds.left+photoPoint[0]*photoBounds.width;
+      y=photoBounds.top+photoPoint[1]*photoBounds.height;
+    } else {
+      const position=multiplyPoint(projection,multiplyPoint(view,[...point,1]));
+      if(position[3]<=0) {button.hidden=true;continue;}
+      x=(position[0]/position[3]*.5+.5)*viewportWidth;
+      y=(.5-position[1]/position[3]*.5)*viewportHeight;
+    }
     if(x<0||x>viewportWidth||y<62||y>viewportHeight-72) {button.hidden=true;continue;}
     button.hidden=false;
     const edge=button.offsetWidth/2+6;
@@ -1165,7 +1258,10 @@ function draw(now) {
       transition.from=camera;
       transition.roofFrom=roof;
       transition.started=now;
-      if(transition.index===transition.phases.length) transition=null;
+      if(transition.index===transition.phases.length) {
+        transition=null;
+        if(mode==='walk') presentWalkPhoto();
+      }
     }
   }
   const destination=Number(settings.door);
@@ -1173,7 +1269,8 @@ function draw(now) {
   door=movingDoor&&!reducedMotion.matches?lerp(door,destination,Math.max(.09,Math.min(.5,delta/130))):destination;
   const view=viewMatrix(camera.eye,camera.target);
   const projection=projectionMatrix(camera.fov,viewportWidth/viewportHeight,camera.shiftX,camera.shiftY);
-  renderer(view,projection,camera.eye,roof,door,inside);
+  if(mode!=='walk'||!stage.classList.contains('has-photo')) renderer(view,projection,camera.eye,roof,door,inside);
+  placePhoto();
   positionHotspots(view,projection);
   drawMap();
   if(transition||movingDoor) requestDraw();
@@ -1190,6 +1287,7 @@ function resize() {
 function look(horizontal,vertical=0) {
   if(mode!=='walk'||transition) return;
   yaw+=horizontal;
+  if(stage.classList.contains('has-photo')) yaw=clamp(yaw,stops[stop].yaw-.94,stops[stop].yaw+.94);
   pitch=clamp(pitch+vertical,-.63,.67);
   camera=eyeView(stops[stop].eye,yaw,pitch);
   requestDraw();
@@ -1221,7 +1319,7 @@ stage.addEventListener('click',(event)=>{
 document.addEventListener('keydown',(event)=>{
   if(!renderer||event.ctrlKey||event.metaKey||event.altKey) return;
   if(event.key==='Escape'&&!visitPanel.hidden) {toggleVisit(false);return;}
-  if(event.key==='Escape'&&mode==='walk') {navigate('model');return;}
+  if(event.key==='Escape'&&mode==='walk'&&hasWebGL) {navigate('model');return;}
   if(!visitPanel.hidden||!['KeyW','KeyS','KeyA','KeyD'].includes(event.code)) return;
   event.preventDefault();
   if(event.code==='KeyW'||event.code==='KeyS') {
@@ -1260,30 +1358,41 @@ reducedMotion.addEventListener('change',()=>{
   roof=final.roof;
   inside=final.inside;
   transition=null;
+  if(mode==='walk') presentWalkPhoto();
   requestDraw();
 });
 window.addEventListener('resize',resize);
 
-function showFallback() {
-  renderer=null;
-  fallback.hidden=false;
-  document.querySelectorAll('.stage button').forEach((button)=>{button.disabled=true;});
+function continueWithoutWebGL() {
+  hasWebGL=false;
+  renderer=()=>{};
+  for(const button of modeButtons) if(button.dataset.mode!=='walk') {
+    button.disabled=true;
+    button.title='Для этого режима нужен WebGL';
+  }
+  transition=null;
+  mode='walk';
+  updateInterface();
+  resize();
+  presentWalkPhoto();
 }
 
 try {
   if(!gl) throw new Error('No WebGL context');
   renderer=makeRenderer();
-  settingsPanel.open=!compact.matches;
+  hasWebGL=true;
+  settingsPanel.open=false;
   mapPanel.open=!compact.matches;
   updateInterface();
   resize();
+  presentWalkPhoto();
 } catch(error) {
-  console.error(error);
-  showFallback();
+  console.warn(error.message);
+  continueWithoutWebGL();
 }
 canvas.addEventListener('webglcontextlost',(event)=>{
   event.preventDefault();
-  showFallback();
+  continueWithoutWebGL();
 });
 </script>
 </body>
