@@ -7,7 +7,7 @@ const events = [
   },
   {
     id: 'rouge', name: 'Rouge Room', category: 'show', label: 'Шоу-программа',
-    image: 'assets/rouge.jpg', offset: 1, time: '00:00', price: 4200,
+    image: 'assets/rouge-poster.jpg', video: 'assets/rouge-room.mp4', offset: 1, time: '00:00', price: 4200,
     summary: 'Танцевальные номера под живой вокал.',
     description: 'Красный свет, живой вокал и сольные танцевальные номера. Шоу начинается в полночь после открытия дверей.',
   },
@@ -42,8 +42,8 @@ const content = document.querySelector('#modal-content');
 const eventList = document.querySelector('#event-list');
 const eventPreviewMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const eventPreviewObserver = new IntersectionObserver((entries) => {
-  for (const { target: video, isIntersecting } of entries) {
-    video.dataset.visible = String(isIntersecting);
+  for (const { target: video, intersectionRatio } of entries) {
+    video.dataset.visible = String(intersectionRatio >= 0.4);
     syncEventPreview(video);
   }
 }, { threshold: 0.4 });
@@ -59,14 +59,11 @@ function renderEvents() {
     .filter((event) => activeFilter === 'all' || event.category === activeFilter)
     .map((event) => `
       <article class="event">
-        <div class="event-preview">
-          <button class="event-media" type="button" data-event="${event.id}" aria-label="Подробнее о ${event.name}">
-            <img src="${event.image}" alt="" loading="lazy">
-            ${event.video ? `<video data-src="${event.video}" aria-hidden="true" muted loop playsinline preload="none"></video>` : ''}
-            <span class="event-date">${formattedDate(event)}</span>
-          </button>
-          ${event.video ? '<button class="event-preview-toggle" type="button" aria-label="Воспроизвести видео" data-preview-toggle></button>' : ''}
-        </div>
+        <button class="event-media" type="button" data-event="${event.id}" aria-label="Подробнее о ${event.name}">
+          <img src="${event.image}" alt="" loading="lazy">
+          ${event.video ? `<video data-src="${event.video}" aria-hidden="true" muted loop playsinline preload="none"></video>` : ''}
+          <span class="event-date">${formattedDate(event)}</span>
+        </button>
         <div class="event-body">
           <div class="eyebrow">${event.label}</div>
           <h3>${event.name}</h3>
@@ -80,16 +77,7 @@ function renderEvents() {
     `).join('');
 
   for (const video of eventList.querySelectorAll('video')) {
-    const toggle = video.closest('.event-preview').querySelector('[data-preview-toggle]');
-    video.addEventListener('playing', () => {
-      video.classList.add('is-ready');
-      toggle.classList.add('is-playing');
-      toggle.setAttribute('aria-label', 'Приостановить видео');
-    });
-    video.addEventListener('pause', () => {
-      toggle.classList.remove('is-playing');
-      toggle.setAttribute('aria-label', 'Воспроизвести видео');
-    });
+    video.addEventListener('playing', () => video.classList.add('is-ready'), { once: true });
     eventPreviewObserver.observe(video);
   }
 }
@@ -101,7 +89,7 @@ function playEventPreview(video) {
 }
 
 function syncEventPreview(video) {
-  if (eventPreviewMotion.matches || video.dataset.visible !== 'true' || video.dataset.pausedByUser) {
+  if (eventPreviewMotion.matches || video.dataset.visible !== 'true') {
     video.pause();
   } else {
     playEventPreview(video);
@@ -271,16 +259,6 @@ document.addEventListener('click', (click) => {
   if (!control) return;
 
   if (control.hasAttribute('data-close')) modal.close();
-  if (control.hasAttribute('data-preview-toggle')) {
-    const video = control.closest('.event-preview').querySelector('video');
-    if (video.paused) {
-      delete video.dataset.pausedByUser;
-      playEventPreview(video);
-    } else {
-      video.dataset.pausedByUser = 'true';
-      video.pause();
-    }
-  }
   if (control.hasAttribute('data-video')) showVideo();
   if (control.hasAttribute('data-photo')) showPhoto(control.closest('[data-gallery]'), Number(control.dataset.photo));
   if (control.hasAttribute('data-photo-step')) updatePhoto(currentPhoto + Number(control.dataset.photoStep));
