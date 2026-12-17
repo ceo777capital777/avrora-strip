@@ -8,10 +8,10 @@ window.nocturneConfig = {
     { src: 'assets/vip-room-pink.jpg', alt: 'Круглый стол и полукруглый диван в розовом и синем свете' },
   ],
   gallery: [
-    { src: 'assets/after.jpg', alt: 'Сцена и зал в лиловом свете' },
-    { src: 'assets/rouge.jpg', alt: 'Красные лучи над танцполом' },
-    { src: 'assets/velvet.jpg', alt: 'Танцевальный номер на сцене' },
-    { src: 'assets/floor.jpg', alt: 'Световое шоу над сценой' },
+    { src: 'assets/gallery/red-stage.jpg', alt: 'Сцена с красной подсветкой' },
+    { src: 'assets/gallery/chandelier.jpg', alt: 'Танцпол под люстрой, вид сверху' },
+    { src: 'assets/gallery/club-balcony.jpg', alt: 'Вид с балкона на зал и сцену' },
+    { src: 'assets/gallery/night-floor.jpg', alt: 'Танцпол в красном и лиловом свете' },
   ],
   galleryVideos: [
     { file: 'dance-crowd', title: 'Вечеринка под зелёным неоном', duration: '0:07' },

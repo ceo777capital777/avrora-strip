@@ -229,19 +229,14 @@ function showBooking(eventId, zoneId) {
 
 function showVideo(clip) {
   showDialog(`
-    <h2 id="modal-title">Видео из клуба</h2>
+    <h2 id="modal-title"></h2>
     <video controls playsinline preload="metadata"></video>
   `);
+  content.querySelector('#modal-title').textContent = clip.title;
   const video = content.querySelector('video');
-  if (clip) {
-    content.querySelector('#modal-title').textContent = clip.title;
-    video.poster = `assets/gallery/${clip.file}.jpg`;
-    video.muted = !clip.sound;
-    video.src = `assets/gallery/${clip.file}.mp4`;
-  } else {
-    video.poster = 'assets/hero.jpg';
-    video.src = 'assets/club.mp4';
-  }
+  video.poster = `assets/gallery/${clip.file}.jpg`;
+  video.muted = !clip.sound;
+  video.src = `assets/gallery/${clip.file}.mp4`;
   video.play().catch(() => {});
 }
 
