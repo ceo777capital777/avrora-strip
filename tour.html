@@ -593,11 +593,16 @@ const dot = (a,b) => a.reduce((total,n,i) => total + n*b[i], 0);
 const norm = (v) => v.map((n) => n/(Math.hypot(...v)||1));
 const rgb = (hex) => [16,8,0].map((shift) => ((hex >> shift) & 255) / 255);
 const vertices = new Map();
+const furnishings=[];
 const obstacles=[];
 const playerRadius=.24;
 const eyeHeight=1.64;
 const addRect=(x,z,w,d)=>obstacles.push({x,z,halfX:w/2,halfZ:d/2});
 const addCircle=(x,z,r)=>obstacles.push({x,z,r});
+
+function furnish(name,x,y,z,width,height,depth,turn=0,tone=0xffffff,group='fixed') {
+  furnishings.push({name,position:[x,y,z],size:[width,height,depth],turn,color:rgb(tone),group});
+}
 
 function pushVertex(group, point, normal, color, glow, material) {
   if (!vertices.has(group)) vertices.set(group, []);
@@ -634,7 +639,7 @@ function cylinder(x,y,z,r,h,hex,{ group='fixed', glow=0, material=0, sides=18, t
   }
 }
 
-function upholstered(x,y,z,w,h,d,turn,hex,radius=.10) {
+function upholstered(x,y,z,w,h,d,turn,hex,radius=.10,group='fixed') {
   const color=rgb(hex), c=Math.cos(turn),s=Math.sin(turn);
   const bevel=Math.min(radius,w/3,h/2,d/3), r=Math.min(w/2,d/2,bevel*1.5);
   const layers=[[-h/2+bevel,-Math.PI/2],[-h/2+bevel,-Math.PI/4],[-h/2+bevel,0],[h/2-bevel,0],[h/2-bevel,Math.PI/4],[h/2-bevel,Math.PI/2]];
@@ -650,7 +655,7 @@ function upholstered(x,y,z,w,h,d,turn,hex,radius=.10) {
       return [[x+a*c+b*s,y+height,z-a*s+b*c],[(nx*c+nz*s)*Math.cos(angle),Math.sin(angle),(-nx*s+nz*c)*Math.cos(angle)]];
     });
   });
-  const push=([p,n])=>pushVertex('fixed',p,n,color,0,3);
+  const push=([p,n])=>pushVertex(group,p,n,color,0,3);
   for(let i=0;i<20;i++) {
     const j=(i+1)%20;
     for(let row=0;row<rings.length-1;row++) {
@@ -666,9 +671,9 @@ function curtain(left,right,z,bottom,top,hex) {
   for(let row=0;row<8;row++) for(let i=0;i<panels;i++) {
     for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
       const x=lerp(left,right,(i+a)/panels), y=bottom+(row+b)*height/8;
-      const wave=x*32+y*.48;
-      const depth=.028*Math.sin(wave)+.011*Math.sin(wave*.49);
-      pushVertex('fixed',[x,y,z+depth],norm([-.90*Math.cos(wave),0,1]),color,0,3);
+      const fall=(top-y)/height, wave=x*31+y*.69+Math.sin(y*5)*.11;
+      const depth=(.023+.019*fall)*Math.sin(wave)+.018*Math.sin(wave*.51);
+      pushVertex('fixed',[x,y,z+depth],norm([-(.72+.59*fall)*Math.cos(wave)-.28*Math.cos(wave*.51),.045*fall,1]),color,0,3);
     }
   }
 }
@@ -682,7 +687,8 @@ function rails(group,y,hex,glow=0) {
 function sofa(x,z,length,turn,hex) {
   const c=Math.cos(turn),s=Math.sin(turn);
   addRect(x,z,Math.abs(c)*length+Math.abs(s)*.86,Math.abs(s)*length+Math.abs(c)*.86);
-  const place=(dx,y,dz,w,h,d,tone) => upholstered(x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,turn,tone);
+  furnish('sofa',x,.04,z,length,1.08,.86,turn,hex);
+  const place=(dx,y,dz,w,h,d,tone) => upholstered(x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,turn,tone,.10,'furniture-fallback');
   place(0,.15,0,length,.3,.78,0x211327);
   place(0,.39,.015,length-.12,.33,.79,hex);
   place(0,.75,-.33,length,.65,.24,hex);
@@ -698,10 +704,12 @@ function sofa(x,z,length,turn,hex) {
 
 function table(x,z,r=.48,height=.62) {
   addCircle(x,z,r);
-  cylinder(x,.053,z,r*.57,.08,0x70435b);
-  cylinder(x,height/2,z,.05,height,0xb2786a);
-  cylinder(x,height,z,r,.09,0x986878,{material:2,sides:26});
-  cylinder(x,height+.06,z,r-.025,.045,0x382137,{material:2,sides:26});
+  furnish('table',x,.028,z,r*2,height+.05,r*2,0,0x5d414c);
+  const group='furniture-fallback';
+  cylinder(x,.053,z,r*.57,.08,0x70435b,{group});
+  cylinder(x,height/2,z,.05,height,0xb2786a,{group});
+  cylinder(x,height,z,r,.09,0x986878,{group,material:2,sides:26});
+  cylinder(x,height+.06,z,r-.025,.045,0x382137,{group,material:2,sides:26});
 }
 
 function bottle(x,z,y,hex,group='bar-stock', tall=.29) {
@@ -711,11 +719,28 @@ function bottle(x,z,y,hex,group='bar-stock', tall=.29) {
   cylinder(x,y+tall*.39,z,.053,tall*.14,0xd1a6a0,{group,sides:9});
 }
 
+function lathe(x,y,z,profile,color,{group='fixed',material=0,glow=0,sides=28}={}) {
+  const tone=rgb(color);
+  for(let row=0;row<profile.length-1;row++) {
+    const [ra,ya]=profile[row],[rb,yb]=profile[row+1],dr=rb-ra,dy=yb-ya;
+    for(let i=0;i<sides;i++) {
+      for(const [ring,offset] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
+        const [r,h]=profile[row+ring],angle=(i+offset)*Math.PI*2/sides,c=Math.cos(angle),s=Math.sin(angle);
+        pushVertex(group,[x+r*c,y+h,z+r*s],norm([dy*c,-dr,dy*s]),tone,glow,material);
+      }
+    }
+  }
+}
+
 function drink(x,z,y,hex) {
-  cylinder(x,y+.012,z,.083,.024,0xd9c4cb,{sides:13});
-  cylinder(x,y+.073,z,.023,.10,0xdfc0ca,{sides:10});
-  cylinder(x,y+.155,z,.040,.082,hex,{sides:14,top:.101});
-  cylinder(x,y+.203,z,.103,.015,0xffded8,{sides:18});
+  const glass=[[0,0],[.056,0],[.074,.008],[.072,.014],[.017,.021],[.010,.041],[.010,.118],
+    [.017,.129],[.045,.153],[.084,.188],[.104,.219],[.103,.223],[.100,.224],[.098,.219],[.080,.189],[.041,.157],[.014,.134],[0,.126]];
+  lathe(x,y,z,glass,0xe6ddec,{group:'glass',material:9,sides:36});
+  cylinder(x,y+.171,z,.052,.056,hex,{top:.085,material:7,sides:30});
+  cylinder(x,y+.200,z,.085,.003,0xe0bb97,{material:7,sides:32});
+  box(x-.022,y+.171,z+.008,.026,.030,.026,0xd3cbd6,{group:'glass',material:9,turn:.34});
+  box(x+.023,y+.185,z-.007,.024,.027,.026,0xe8e1e9,{group:'glass',material:9,turn:.70});
+  cylinder(x+.083,y+.219,z,.029,.006,0xc58b4c,{top:.024,sides:24});
 }
 
 function lamp(x,z,y,group='room-glow',tone=0xffbb75) {
@@ -731,6 +756,21 @@ function tableLamp(x,z,y) {
   cylinder(x,y+.327,z,.056,.014,0xa77b49,{sides:18});
 }
 
+function haloRing(x,y,z,r,width,tone,group='fixed') {
+  const profile=Array.from({length:13},(_,i)=>{
+    const theta=Math.PI*(i/6-.5);
+    return [r+Math.cos(theta)*width,Math.sin(theta)*width];
+  });
+  lathe(x,y,z,profile,tone,{group,material:6,sides:64});
+}
+
+function dimmer(x,y,z) {
+  box(x,y,z,.20,.25,.18,0x1d1922,{material:6});
+  cylinder(x,y-.13,z,.096,.17,0x19171e,{material:6,sides:24,top:.084});
+  for(let i=0;i<5;i++) cylinder(x,y-.045-i*.028,z,.099,.009,0x393042,{material:6,sides:20});
+  cylinder(x,y-.22,z,.093,.017,0x7e65bd,{group:'neon',glow:1.75,material:6,sides:32});
+}
+
 function sign(exterior=false) {
   const alphabet={
     N:[[[0,0],[0,1],[.65,0],[.65,1]]],
@@ -741,7 +781,7 @@ function sign(exterior=false) {
     R:[[[0,0],[0,1],[.44,1],[.57,.96],[.65,.83],[.65,.69],[.55,.56],[.43,.53],[0,.53]],[[.33,.53],[.68,0]]],
     E:[[[.64,1],[0,1],[0,0],[.65,0]],[[0,.51],[.53,.51]]],
   };
-  const size=exterior?.36:.51, width=exterior?.014:.023, z=exterior?6.182:-5.728;
+  const size=exterior?.32:.45, width=exterior?.013:.018, z=exterior?6.182:-5.674;
   const group=exterior?'street':'neon', color=rgb(exterior?0xeed4a7:0xffb5df);
   for(const [index,letter] of [...'NOCTURNE'].entries()) for(const stroke of alphabet[letter]) {
     const points=stroke.map(([x,y])=>[(index*.96+x-3.69)*size,(exterior?2.798:2.025)+y*size]);
@@ -763,6 +803,7 @@ function buildClub() {
   for(let z=6.3;z<9.7;z+=.75) box(0,-.077,z,18.6,.006,.02,0x776175);
   box(0,-.045,6.65,3,.12,1.6,0x513045,{material:2});
   box(0,.03,6.78,1.85,.022,1.0,0x754254,{material:3});
+  for(const z of [6.32,7.19]) box(0,.041,z,1.84,.010,.018,0xa37e60,{material:6});
   for(const x of [-7.3,7.3]) {
     cylinder(x,.04,7.8,.27,.15,0x35293e,{solid:true});
     cylinder(x,1.23,7.8,.047,2.35,0x7d5968);
@@ -783,11 +824,20 @@ function buildClub() {
     }
   }
   for(const x of [-.54,.54]) {
-    box(x,1.29,6,1.02,2.55,.09,0x653c6b,{group:'door',material:2});
-    box(x,1.48,6.055,.79,1.62,.02,0x34223e,{group:'door',material:2});
-    box(x*.29,1.19,6.09,.04,.22,.03,0xd49d91,{group:'door'});
+    box(x,1.29,6,1.02,2.55,.09,0x30212f,{group:'door',material:2});
+    box(x,1.48,6.055,.79,1.62,.02,0x44333e,{group:'door',material:5});
+    for(const dx of [-.405,.405]) box(x+dx,1.48,6.071,.015,1.65,.017,0xb38a5e,{group:'door',material:6});
+    for(const y of [.66,2.30]) box(x,y,6.071,.825,.015,.017,0xb38a5e,{group:'door',material:6});
+    for(const y of [1.01,1.35]) box(x*.29,y,6.09,.042,.040,.082,0x936b52,{group:'door',material:6});
+    cylinder(x*.29,1.18,6.135,.018,.37,0xc0a482,{group:'door',material:6,sides:24});
   }
-  box(0,2.97,6.14,4.11,.57,.07,0x3c2b2e,{group:'facade',material:2});
+  box(0,2.97,6.14,4.11,.57,.07,0x2d272d,{group:'facade',material:2});
+  for(const y of [2.67,3.28]) box(0,y,6.19,4.12,.024,.044,0x9a735b,{group:'facade',material:6});
+  for(const x of [-2.37,2.37]) {
+    box(x,.15,6.65,.54,.30,.56,0x402c35,{group:'facade',material:2});
+    furnish('plant',x,.26,6.62,.63,1.36,.63,Math.sign(x)*.66,0x9b827a,'facade');
+    addCircle(x,6.65,.27);
+  }
   for(const x of [-1.52,1.52]) {
     box(x,2.16,6.15,.22,.71,.13,0x5c4337,{group:'facade',material:2});
     cylinder(x,2.16,6.24,.076,.57,0xffca80,{group:'street',glow:1.4,sides:10});
@@ -797,67 +847,90 @@ function buildClub() {
   box(0,3.55,0,14.95,.15,11.1,0x392946,{group:'roof',material:2});
   for (const x of [-5,0,5]) box(x,3.26,0,.2,.24,11.75,0x4d3852,{group:'roof'});
   for(const z of [-3.1,3.1]) for(const x of [-6.3,-2.8,2.5,6.5]) lamp(x,z,3.09,'room-glow',0xffbea2);
-  cylinder(0,3.05,.1,.76,.045,0x765540,{sides:40});
-  cylinder(0,3.026,.1,.55,.033,0x916641,{sides:40});
-  cylinder(0,3.16,.1,.035,.28,0x9d764d);
-  for(let i=0;i<24;i++) {
-    const angle=i*Math.PI/12;
-    const x=Math.cos(angle)*.68,z=.1+Math.sin(angle)*.68;
-    cylinder(x,2.96-(i%3)*.035,z,.021,.17+(i%3)*.052,0xf8c98f,{group:'room-glow',glow:1.12,sides:8});
-    cylinder(x,3.02,z,.030,.055,0x836043,{sides:12});
+  cylinder(0,3.235,.1,.16,.036,0x735230,{material:6,sides:48});
+  cylinder(0,3.09,.1,.029,.31,0xb08a58,{material:6,sides:32});
+  for(const [ring,height] of [[.76,3.00],[.57,2.88],[.36,2.75]]) {
+    haloRing(0,height,.1,ring,.018,0xc19d68);
+    const count=Math.floor(ring*36);
+    for(let i=0;i<count;i++) {
+      const angle=i*2*Math.PI/count,x=Math.cos(angle)*ring,z=.1+Math.sin(angle)*ring;
+      const length=.13+(i%3)*.025;
+      cylinder(x,height-length*.5,z,.014,length,0xc09db6,{group:'glass',material:9,sides:10});
+      cylinder(x,height-length*.45,z,.007,length*.74,0xffd69d,{group:'room-glow',glow:1.27,sides:8});
+    }
   }
-  rails('neon',2.93,0xe783ff,1.65);
+  rails('neon',2.93,0xa858de,.66);
   rails('fixed',.24,0x784c6f);
   for(const x of [-7,-5.4,-3.8,3.8,5.4,7]) {
-    box(x,1.6,-5.86,.13,3.0,.22,0x946482,{material:2});
-    box(x+.13,1.65,-5.72,.026,2.36,.025,0xe98aff,{group:'neon',glow:1.3});
+    box(x,1.6,-5.86,.17,3.0,.22,0x493242,{material:2});
+    for(const y of [.16,2.95]) box(x,y,-5.75,.22,.054,.06,0x9c7564,{material:6});
   }
-  box(0,1.99,-5.82,5.95,2.07,.15,0x261432,{material:3});
-  curtain(-4.27,-2.36,-5.67,.24,2.94,0x621c36);
-  curtain(2.36,4.27,-5.67,.24,2.94,0x621c36);
-  for(const x of [-2.56,0,2.56]) {
-    box(x,3.13,-2.88,.18,.14,.14,0x302535,{group:'facade'});
-    cylinder(x,3.03,-2.88,.09,.07,0xa58ebc,{group:'neon',glow:1.4,sides:14});
+  box(0,1.57,-5.80,5.65,3.05,.13,0x16131e,{material:3});
+  for(let i=-21;i<=21;i++) box(i*.119,1.57,-5.72,.011,2.98,.026,0x291e2b,{material:3});
+  curtain(-4.45,-2.48,-5.63,.19,3.06,0x4c1732);
+  curtain(2.48,4.45,-5.63,.19,3.06,0x4c1732);
+  for(const x of [-2.37,2.37]) {
+    box(x,1.38,-5.60,.058,2.04,.063,0x231626,{material:6});
+    box(x,1.38,-5.561,.024,1.96,.019,0xc847ff,{group:'neon',glow:1.96});
+    for(const y of [.34,2.42]) box(x,y,-5.57,.063,.032,.066,0x65546a,{material:6});
+  }
+  for(const x of [-2.56,0,2.56]) dimmer(x,3.14,-2.88);
+  for(const x of [-2.8,2.79]) {
+    box(x,.53,-4.75,.38,1.02,.37,0x222027,{material:5});
+    box(x,.60,-4.548,.323,.71,.023,0x17141c,{material:7});
+    for(const y of [.43,.80]) lathe(x,y,-4.55,[[0,0],[.12,0],[.139,.008],[.119,.016],[0,.016]],0x110e15,{sides:36,material:5});
   }
   sign();
   sign(true);
 
   // Round stage, rails, and a patterned floor.
-  cylinder(0,.17,-3.97,2.39,.33,0x543a43,{material:2,sides:56,solid:true});
-  cylinder(0,.345,-3.97,2.40,.065,0xbd87cd,{group:'neon',glow:1.25,sides:56});
-  cylinder(0,.382,-3.97,2.32,.08,0x3f343e,{material:2,sides:56});
+  cylinder(0,.17,-3.97,2.39,.33,0x29202c,{material:2,sides:80,solid:true});
+  haloRing(0,.374,-3.97,2.374,.012,0xa58767);
+  cylinder(0,.315,-3.97,2.397,.017,0xa05dd0,{group:'neon',glow:.79,sides:80});
+  cylinder(0,.382,-3.97,2.32,.08,0x4e3b51,{material:7,sides:80});
   cylinder(0,.049,-4.04,2.64,.08,0x3c2a43,{material:2,sides:56});
   for (const x of [-1.15,0,1.15]) {
     const z=x===0?-3.51:-4.38;
     cylinder(x,1.75,z,.035,2.72,0xb6adc5,{sides:36,material:6});
     cylinder(x,.44,z,.093,.028,0xd8c6df,{sides:32,material:6});
   }
-  box(0,.034,.34,5.6,.042,4.0,0x4f354c,{material:1});
-  for(const x of [-2.84,2.84]) box(x,.062,.34,.045,.02,4.12,0xb461f8,{group:'neon',glow:1.6});
-  for(const z of [-1.73,2.41]) box(0,.062,z,5.72,.02,.052,0xb461f8,{group:'neon',glow:1.6});
+  box(0,.034,.34,5.6,.042,4.0,0x63445e,{material:1});
+  for(const x of [-2.82,2.82]) box(x,.058,.34,.018,.009,4.10,0x8c6c63,{material:6});
+  for(const z of [-1.72,2.40]) box(0,.058,z,5.64,.009,.018,0x8c6c63,{material:6});
   for(let i=0;i<5;i++) {
-    box(-1.85+i*.92,.038,4.81,.50,.02,.044,0xb36be5,{group:'neon',glow:1.05});
+    box(-1.85+i*.92,.038,4.81,.50,.012,.019,0x9c72bd,{group:'neon',glow:.66});
   }
 
   // Counter, shelving, and two marked drinks.
-  box(-6.07,.46,-.65,.87,.91,6.4,0x835074,{material:2});
-  box(-6.04,.98,-.65,1.18,.16,6.56,0x887474,{material:2,solid:true});
-  box(-5.59,.66,-.65,.03,.044,6.33,0xe8a97e,{group:'room-glow',glow:1.33});
-  for (let z=-3.64;z<=2.4;z+=.17) box(-5.623,.36,z,.039,.58,.048,0x62403e,{material:2});
+  box(-6.07,.46,-.65,.87,.91,6.4,0x3f2432,{material:2});
+  box(-6.04,.98,-.65,1.18,.16,6.56,0x6a5565,{material:7,solid:true});
+  box(-5.441,1.003,-.65,.018,.026,6.545,0xc09265,{material:6});
+  box(-5.59,.66,-.65,.03,.025,6.33,0xe8a97e,{group:'room-glow',glow:.92});
+  for (let z=-3.79;z<=2.48;z+=.103) box(-5.623,.36,z,.045,.61,.038,0x65414b,{material:2});
   box(-7.86,1.63,-.65,.11,2.8,6.42,0x281a39,{material:2});
   for (const y of [.68,1.18,1.69,2.19,2.69]) {
     box(-7.57,y,-.65,.56,.05,6.25,0x977286,{material:2});
-    box(-7.27,y-.04,-.65,.036,.027,6.25,0xffba83,{group:'room-glow',glow:1.12});
-    if(y<2.6) for(let j=0;j<20;j++) {
-      if ((j+Math.round(y*10))%7===0) continue;
-      const tones=[0x694e84,0x79594b,0x4d6c6b,0xa16561,0x8e6485];
-      bottle(-7.60+(j%3)*.10,-3.49+j*.298,y+.03,tones[(j+Math.round(y*10))%5],'bar-stock',.23+(j%4)*.045);
+    box(-7.27,y-.04,-.65,.019,.016,6.25,0xffbf89,{group:'room-glow',glow:1.2});
+    if(y<2.6) for(let j=0;j<15;j++) {
+      if ((j+Math.round(y*10))%9===0) continue;
+      const types=['bordeaux','alsace','burgundy','champagne'];
+      const tones=[0x883d4d,0xc0ad67,0x854650,0x807d4b];
+      const style=(j+Math.round(y*10))%4;
+      const x=-7.65+(j%3)*.083,z=-3.55+j*.413+.037*Math.sin(j*y*3),h=.25+(j%4)*.036;
+      furnish(types[style],x,y+.027,z,.092,h,.092,Math.PI*.5+(j%4-1.5)*.24,tones[style],'bar-stock');
+      bottle(x,z,y+.027,0x696052,'bottles-fallback',h);
     }
   }
   for(const z of [-3.3,-2.12,-.94,.26,1.43,2.46]) {
-    cylinder(-4.95,.075,z,.19,.10,0x795763);
-    cylinder(-4.95,.41,z,.034,.73,0x986d78);
-    cylinder(-4.95,.78,z,.20,.14,0x6e3d56,{material:5,solid:true});
+    furnish('stool',-4.95,.028,z,.45,.85,.45,0,0x96756f);
+    cylinder(-4.95,.075,z,.19,.10,0x795763,{group:'furniture-fallback'});
+    cylinder(-4.95,.41,z,.034,.73,0x986d78,{group:'furniture-fallback'});
+    cylinder(-4.95,.78,z,.20,.14,0x6e3d56,{group:'furniture-fallback',material:5,solid:true});
+  }
+  for(const z of [-2.02,.75]) furnish('pendant',-6.15,2.25,z,.35,.97,.35,0,0xfbe0c1);
+  for(const z of [-3.32,2.18]) {
+    furnish('bordeaux',-5.97,1.06,z,.108,.328,.108,Math.PI*.5);
+    box(-5.74,1.064,z+.18,.20,.011,.32,0x493833,{material:5});
   }
   drink(-5.72,-1.20,1.07,0xc48cef);
   drink(-5.71,.12,1.07,0xa49279);
@@ -890,16 +963,22 @@ function buildClub() {
     box(7.875,1.94,z,.045,1.62,1.22,0x4a2d4d,{group:'facade',material:3});
     for(const edge of [z-.62,z+.62]) box(7.835,1.94,edge,.024,1.62,.023,0x9b7457,{group:'facade'});
     for(const edge of [1.12,2.76]) box(7.835,edge,z,.024,.022,1.24,0x9b7457,{group:'facade'});
+    for(let i=-7;i<=7;i++) box(7.844,1.94,z+i*.071,.012,1.53,.014,0x513744,{group:'facade',material:3});
   }
   for(const z of [-4.02,2.71]) {
     box(7.81,2.10,z,.10,.53,.14,0xa67a56,{group:'facade'});
     cylinder(7.74,2.105,z,.048,.43,0xf4c990,{group:'room-glow',glow:1.28,sides:12});
   }
-  box(6.83,1.69,-.07,1.78,1.03,.044,0xb885bc,{material:2});
-  box(6.83,1.69,-.041,1.65,.9,.025,0x201631,{material:2});
-  box(6.83,1.10,-.04,1.76,.024,.021,0xca83fc,{group:'neon',glow:1.6});
+  box(6.83,1.69,-.035,1.91,1.13,.052,0xb08359,{material:6});
+  box(6.83,1.69,-.001,1.81,1.03,.012,0x534450,{material:10});
+  box(6.83,1.07,-.04,1.76,.016,.018,0xbd79e4,{group:'neon',glow:.75});
   for(let i=0;i<13;i++) box(4.0+i*.26,1.43,5.80,.13,2.80,.12,i%2?0x5e3a73:0x67417f,{group:'facade',material:3});
   lamp(6.8,3.25,2.73);
+  furnish('plant',7.23,.026,.55,.59,1.39,.63,1.38,0x8f8c72);
+  addCircle(7.23,.55,.23);
+  furnish('vase',6.27,.68,2.55,.16,.28,.16,.5,0xffd8a8);
+  furnish('champagne',6.38,.68,2.74,.094,.28,.091,1.45);
+  furnish('bordeaux',7.03,.67,-3.33,.092,.29,.094,.15);
 
   for(const [x,z] of [[-3.68,3.39],[2.77,3.82],[-3.72,-4.48]]) {
     table(x,z,.37,.56);
@@ -947,20 +1026,37 @@ attribute vec3 aNormal;
 attribute vec3 aColor;
 attribute float aGlow;
 attribute float aMaterial;
+attribute vec2 aFurnishUV;
+attribute vec4 aTangent;
 uniform mat4 uView;
 uniform mat4 uProjection;
 uniform vec3 uOffset;
+uniform vec3 uFurnishScale;
+uniform vec2 uFurnishTurn;
+uniform float uFurnished;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vGlow;
 varying float vMaterial;
+varying vec2 vFurnishUV;
+varying vec4 vTangent;
+vec3 orient(vec3 p) {
+  return vec3(uFurnishTurn.x*p.x+uFurnishTurn.y*p.z,p.y,-uFurnishTurn.y*p.x+uFurnishTurn.x*p.z);
+}
 void main() {
   vWorld = aPosition + uOffset;
   vNormal = aNormal;
   vColor = aColor;
   vGlow = aGlow;
   vMaterial = aMaterial;
+  vFurnishUV=aFurnishUV;
+  vTangent=aTangent;
+  if(uFurnished>.5) {
+    vWorld=orient(aPosition*uFurnishScale)+uOffset;
+    vNormal=orient(aNormal/uFurnishScale);
+    vTangent=vec4(orient(aTangent.xyz*uFurnishScale),aTangent.w);
+  }
   gl_Position = uProjection * uView * vec4(vWorld, 1.);
 }`;
 const fragmentShader = `
@@ -980,11 +1076,21 @@ uniform sampler2D uStageShadow;
 uniform float uStageShadows;
 uniform float uCrowd;
 uniform vec3 uGuests[9];
+uniform sampler2D uFurnishColor;
+uniform sampler2D uFurnishMaterial;
+uniform sampler2D uFloorMirror;
+uniform sampler2D uStageMirror;
+uniform vec3 uMirrors;
+uniform vec2 uSceneSize;
+uniform vec2 uReflectionPixel;
+uniform vec4 uClipPlane;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vGlow;
 varying float vMaterial;
+varying vec2 vFurnishUV;
+varying vec4 vTangent;
 float spread(vec3 normal, vec3 source, float falloff) {
   vec3 ray = source - vWorld;
   float incidence = max(dot(normal, normalize(ray)), 0.);
@@ -993,46 +1099,85 @@ float spread(vec3 normal, vec3 source, float falloff) {
 vec2 tile(vec2 uv, vec2 offset) {
   return offset + .003 + fract(uv)*.494;
 }
+float roomShadow(vec2 uv,vec2 offset) {
+  return texture2D(uContact,offset+clamp(uv,0.,1.)*.494+.003).r;
+}
 void main() {
+  if(dot(vWorld,uClipPlane.xyz)<uClipPlane.w) discard;
   if(vMaterial > 3.5 && vMaterial < 4.5) {
     float edge=abs(dot(normalize(vNormal),normalize(uEye-vWorld)));
     gl_FragColor = vec4(vColor, vGlow*smoothstep(.04,.77,edge));
     return;
   }
   vec3 normal = normalize(vNormal);
-  float textureTone = 1.;
-  bool metallic = vMaterial>5.5;
-  float roughness = metallic?.14:.37;
+  bool furnished=vMaterial>7.5&&vMaterial<8.5;
+  bool glass=vMaterial>8.5&&vMaterial<9.5;
+  bool wallMirror=vMaterial>9.5;
+  if(wallMirror&&uMirrors.z>.5&&normal.z>.8) {
+    vec2 uv=gl_FragCoord.xy/uSceneSize;
+    vec3 bounced=texture2D(uFloorMirror,uv).rgb;
+    gl_FragColor=vec4(bounced*vec3(.76,.71,.76)+vec3(.022,.016,.024),1.);
+    return;
+  }
+  bool polished=vMaterial>6.5&&vMaterial<7.5;
+  float metal=(vMaterial>5.5&&vMaterial<6.5)?.86:0.;
+  float roughness=metal>.0?.16:polished?.25:.38;
   vec3 surfaceColor = vColor;
-  if(vMaterial>.5&&!metallic) {
+  if(furnished) {
+    vec4 texel=texture2D(uFurnishColor,vFurnishUV);
+    if(texel.a<.45) discard;
+    vec4 material=texture2D(uFurnishMaterial,vFurnishUV);
+    vec3 tangent=normalize(vTangent.xyz-normal*dot(normal,vTangent.xyz));
+    vec3 bitangent=cross(normal,tangent)*vTangent.w;
+    vec2 detail=material.xy*2.-1.;
+    normal=normalize(normal+.75*(tangent*detail.x+bitangent*detail.y));
+    vec3 dye=vGlow<-.5&&vGlow>-1.5?vec3(1.):vColor;
+    surfaceColor=mix(texel.rgb,sqrt(texel.rgb),.19)*dye;
+    roughness=clamp(material.z,.16,.98);
+    metal=clamp((material.w-.251)/.749,0.,1.);
+    if(vGlow<-1.5) {
+      surfaceColor*=.64;
+      roughness=min(roughness,.27);
+    }
+  } else if(vMaterial>.5&&metal==0.&&!glass&&!wallMirror) {
     bool floor = vMaterial<1.5;
-    bool stone = vMaterial<2.5&&!floor;
-    bool leather = vMaterial>4.5;
+    bool stone = polished||(vMaterial<2.5&&!floor);
+    bool leather = vMaterial>4.5&&vMaterial<5.5;
     vec3 n=abs(normal);
     vec3 tangent=n.y>max(n.x,n.z)?vec3(1.,0.,0.):n.x>n.z?vec3(0.,0.,1.):vec3(1.,0.,0.);
     vec3 bitangent=n.y>max(n.x,n.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
-    vec2 uv=vec2(dot(tangent,vWorld),dot(bitangent,vWorld))*(floor?.34:stone?.44:leather?1.7:1.04);
+    vec2 uv=vec2(dot(tangent,vWorld),dot(bitangent,vWorld))*(floor?.40:stone?.37:leather?1.7:1.04);
     vec2 region=floor?vec2(0.):stone?vec2(.5,0.):leather?vec2(.5):vec2(0.,.5);
     vec2 samplePosition=tile(uv,region);
     vec3 tex=texture2D(uSurfaces,samplePosition,-.65).rgb;
     vec2 detail=texture2D(uSurfaceNormals,samplePosition,-.65).rg*2.-1.;
     normal=normalize(normal+(tangent*detail.x-bitangent*detail.y)*(stone?.23:.34));
-    textureTone=mix(.48,1.31,dot(tex,vec3(.2126,.7152,.0722)));
+    float textureTone=mix(.54,1.38,dot(tex,vec3(.2126,.7152,.0722)));
     surfaceColor*=textureTone;
-    if(floor) surfaceColor=mix(surfaceColor,tex*vec3(.49,.36,.33),.62);
-    roughness=floor?.48:stone?.19:leather?.47:.88;
+    if(floor) surfaceColor=mix(surfaceColor,tex*vec3(.40,.29,.26),.65);
+    roughness=floor?.42:polished?.24:stone?.49:leather?.47:.88;
   }
   float daylight = max(dot(normal, normalize(vec3(-.6,.9,.42))),0.);
-  vec3 tint = vec3(.22,.20,.25) + vec3(.30,.28,.33) * (daylight * .72 + .24) * (uOverview*.8 + .28);
-  tint += vec3(1.,.75,.53) * (spread(normal,vec3(0.,3.12,.1),.16) + spread(normal,vec3(6.6,2.7,1.),.36) + spread(normal,vec3(-5.4,2.8,-1.),.37)) * uLights;
-  tint += vec3(.57,.30,.91) * (spread(normal,vec3(.4,2.,-3.4),.15)+spread(normal,vec3(-6.3,1.9,-1.7),.20)+spread(normal,vec3(4.4,2.,2.8),.27)) * uNeon;
-  tint += vec3(.91,.25,.57) * spread(normal,vec3(1.7,1.,-4.3),.20) * uNeon;
+  vec3 tint=vec3(.126,.102,.164)+vec3(.29,.26,.33)*(daylight*.72+.24)*(uOverview*.96+.16);
+  tint+=vec3(1.,.64,.36)*(spread(normal,vec3(0.,2.95,.1),.25)*.90+spread(normal,vec3(6.65,2.55,1.),.46)+spread(normal,vec3(-6.2,2.2,-1.),.46)*1.32)*uLights;
+  tint+=vec3(.69,.14,1.)*(spread(normal,vec3(-2.3,1.65,-5.24),.32)*1.56+spread(normal,vec3(3.35,2.65,-3.4),.21)*1.16)*uNeon;
+  tint+=vec3(.32,.23,1.)*spread(normal,vec3(.4,2.8,-2.0),.21)*uNeon;
+  tint+=vec3(.91,.24,.68)*spread(normal,vec3(2.4,1.3,-4.5),.30)*uNeon;
+  if(vWorld.x>3.65) {
+    vec3 fixture=vec3(7.59,2.13,vWorld.z<-.18?-4.02:2.71);
+    tint+=vec3(1.,.61,.39)*spread(normal,fixture,1.2)*.91*uLights;
+    tint+=vec3(.76,.44,.28)*spread(normal,vec3(6.34,2.3,fixture.z),.56)*.49*uLights;
+  }
   tint += vec3(1.,.57,.31) * (spread(normal,vec3(-7.3,2.3,7.8),.45)+spread(normal,vec3(7.3,2.3,7.8),.45)) * uStreet;
   tint += vec3(1.,.74,.44) * (spread(normal,vec3(-1.5,2.12,6.47),.7)+spread(normal,vec3(1.5,2.12,6.47),.7)) * uStreet * .7;
   vec3 color = surfaceColor * tint;
   if(vWorld.y<.30) {
-    float contact=texture2D(uContact,(vWorld.xz+vec2(9.,6.))/vec2(18.,16.)).r;
-    color*=1.-contact*.43*(1.-smoothstep(.0,.30,vWorld.y));
+    float contact=roomShadow((vWorld.xz+vec2(9.,6.))/vec2(18.,16.),vec2(0.));
+    color*=1.-contact*.73*(1.-smoothstep(.0,.31,vWorld.y));
+  } else if(vWorld.z<-5.65&&normal.z>.35) {
+    color*=1.-roomShadow(vec2((vWorld.x+8.)/16.,vWorld.y/3.3),vec2(.5,0.))*.46;
+  } else if(abs(vWorld.x)>7.76&&abs(normal.x)>.35) {
+    color*=1.-roomShadow(vec2((vWorld.z+6.)/12.,vWorld.y/3.3),vec2(vWorld.x>0.?0.:.5,.5))*.57;
   }
   if(uCrowd>.5&&normal.y>.64&&vWorld.y<.48) {
     float shadow=0.;
@@ -1052,16 +1197,33 @@ void main() {
   }
   vec3 viewDir = normalize(uEye - vWorld);
   vec3 mirrorRay=reflect(-viewDir,normal);
-  if(metallic) {
+  if(metal>.06) {
     float reflection=1.-abs(mirrorRay.y);
     vec3 studio=mix(vec3(.09,.063,.12),vec3(.62,.44,.74),reflection*reflection);
-    color=color*.25+surfaceColor*studio*(.38+.58*max(uNeon,uLights));
+    color=mix(color,color*.23+surfaceColor*studio*(.27+.64*max(uNeon,uLights)),metal);
   }
-  vec3 warm=vec3(0.,3.04,.1)-vWorld;
-  vec3 cool=vec3(.2,2.3,-4.5)-vWorld;
+  vec3 warm=vec3(0.,2.95,.1)-vWorld;
+  vec3 cool=vec3(-2.3,1.6,-5.15)-vWorld;
   float warmGlint=pow(max(dot(mirrorRay,normalize(warm)),0.),mix(75.,8.,roughness))/(1.+.21*dot(warm,warm));
   float coolGlint=pow(max(dot(mirrorRay,normalize(cool)),0.),mix(38.,6.,roughness))/(1.+.15*dot(cool,cool));
-  color += (vec3(1.,.66,.35)*warmGlint*uLights+vec3(.78,.28,1.)*coolGlint*uNeon)*mix(.63,.13,roughness);
+  color+=(vec3(1.,.66,.35)*warmGlint*uLights+vec3(.74,.13,1.)*coolGlint*uNeon)*mix(.72,.12,roughness);
+  bool stageSurface=polished&&abs(vWorld.y-.422)<.045;
+  bool floorSurface=vMaterial>.5&&vMaterial<1.5&&vWorld.y<.10;
+  if(normal.y>.68&&((stageSurface&&uMirrors.y>.5)||(floorSurface&&uMirrors.x>.5))) {
+    vec2 uv=gl_FragCoord.xy/uSceneSize+normal.xz*.012;
+    vec2 blur=uReflectionPixel*(stageSurface?1.6:2.5);
+    vec3 reflected;
+    if(stageSurface) reflected=texture2D(uStageMirror,uv).rgb*.44+(texture2D(uStageMirror,uv+blur).rgb+texture2D(uStageMirror,uv-blur).rgb)*.28;
+    else reflected=texture2D(uFloorMirror,uv).rgb*.50+(texture2D(uFloorMirror,uv+blur).rgb+texture2D(uFloorMirror,uv-blur).rgb)*.25;
+    float grazing=pow(1.-clamp(dot(viewDir,normal),0.,1.),2.7);
+    color=mix(color,reflected*(stageSurface?.84:.62),mix(stageSurface?.15:.072,stageSurface?.66:.36,grazing));
+  }
+  if(glass) {
+    float fresnel=pow(1.-abs(dot(viewDir,normal)),2.6);
+    vec3 shine=surfaceColor*(.09+.38*fresnel)+vec3(.68,.27,.87)*coolGlint*uNeon;
+    gl_FragColor=vec4(shine,.075+.49*fresnel+.30*warmGlint);
+    return;
+  }
   if(uBeams>.5 && normal.y>.3 && vWorld.y<.6) {
     float lightMark=0.;
     for(int i=0;i<3;i++) {
@@ -1070,7 +1232,7 @@ void main() {
     }
     color += vec3(.17,.083,.32) * lightMark * normal.y * (1.-vWorld.y*1.6);
   }
-  color += vColor * vGlow * uGlow * .75;
+  color+=surfaceColor*max(0.,vGlow)*uGlow*(furnished?1.06:.84);
   color = mix(color, vec3(.11,.062,.17), clamp((distance(vWorld,uEye)-27.)*.009,0.,.23)*(1.-uOverview));
   gl_FragColor = vec4(pow(clamp(color,0.,1.0),vec3(.91)),1.);
 }`;
@@ -1124,27 +1286,6 @@ function detailTexture(name,standard,placeholder) {
   };
 }
 
-function contactTexture() {
-  const size=128, pixels=new Uint8Array(size*size);
-  for(let row=0;row<size;row++) for(let col=0;col<size;col++) {
-    const x=(col+.5)*18/size-9,z=(row+.5)*16/size-6;
-    let occlusion=0;
-    for(const shape of obstacles) {
-      const dx=Math.abs(x-shape.x), dz=Math.abs(z-shape.z);
-      const distance=shape.r?Math.hypot(dx,dz)-shape.r:Math.hypot(Math.max(0,dx-shape.halfX),Math.max(0,dz-shape.halfZ));
-      occlusion=Math.max(occlusion,1-smooth(clamp((distance+.06)/.7,0,1)));
-    }
-    pixels[row*size+col]=Math.round(occlusion*255);
-  }
-  const texture=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,size,size,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  return texture;
-}
-
 const castShader = `
 attribute vec3 aPosition;
 attribute vec3 aNormal;
@@ -1189,6 +1330,7 @@ uniform vec3 uOutfit;
 uniform vec3 uHairTone;
 uniform float uStageWear;
 uniform mediump float uShadowPass;
+uniform vec4 uClipPlane;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUV;
@@ -1197,6 +1339,7 @@ float bounce(vec3 aim,vec3 normal,float falloff) {
   return (.16+.84*max(dot(normalize(delta),normal),0.))/(1.+dot(delta,delta)*falloff);
 }
 void main() {
+  if(dot(vWorld,uClipPlane.xyz)<uClipPlane.w&&uShadowPass<.5) discard;
   vec4 cloth=texture2D(uWardrobe,vUV);
   if(cloth.a<.43) discard;
   if(uShadowPass>.5) {
@@ -1209,16 +1352,21 @@ void main() {
     else if(uStageWear>.5) cloth.rgb*=vec3(.17,.13,.19);
   }
   vec3 normal=normalize(vNormal);
-  vec3 tint=vec3(.27,.235,.265)+vec3(.06)*max(0.,normal.y);
-  tint+=vec3(1.,.72,.47)*uLights*(bounce(vec3(.12,3.10,.1),normal,.14)+bounce(vec3(-6.9,2.1,-.4),normal,.23)+bounce(vec3(6.6,2.8,-1.),normal,.19));
-  tint+=vec3(.63,.39,.85)*uNeon*bounce(vec3(0.,2.8,-4.3),normal,.18);
+  vec3 tint=vec3(.20,.15,.22)+vec3(.036)*max(0.,normal.y);
+  tint+=vec3(1.,.71,.48)*uLights*(bounce(vec3(.12,3.10,.1),normal,.21)*.82+bounce(vec3(-6.9,2.1,-.4),normal,.32)+bounce(vec3(6.6,2.8,-1.),normal,.32));
+  tint+=vec3(.72,.20,1.)*uNeon*bounce(vec3(-2.28,1.67,-5.24),normal,.24)*1.4;
+  tint+=vec3(.30,.27,1.)*uNeon*bounce(vec3(2.35,2.75,-3.22),normal,.30)*1.18;
   for(int i=0;i<3;i++) {
     vec2 gap=vWorld.xz-uSpot[i];
     tint+=vec3(.16,.11,.28)*(1.-smoothstep(.06,1.9,dot(gap,gap)))*uNeon;
   }
   vec3 eye=normalize(uEye-vWorld);
   float rim=1.-abs(dot(eye,normal));
-  vec3 color=cloth.rgb*tint+vec3(.16,.073,.22)*rim*rim*bounce(vec3(0.,2.8,-4.3),normal,.25)*uNeon;
+  float skin=step(vUV.x,.25)*step(vUV.y,.5);
+  vec3 key=normalize(vec3(-2.28,2.62,-4.82)-vWorld);
+  float spec=pow(max(0.,dot(normal,normalize(eye+key))),mix(22.,44.,skin));
+  vec3 rimLight=vec3(.56,.10,.9)*rim*rim*bounce(vec3(-2.3,1.55,-4.9),normal,.32)*uNeon;
+  vec3 color=cloth.rgb*tint+rimLight*.47+vec3(.36,.20,.43)*spec*mix(.19,.62,skin)*uNeon;
   gl_FragColor=vec4(clamp(color,0.,1.),1.);
 }`;
 
@@ -1227,7 +1375,7 @@ function loadCrowd() {
   const attributes=[['aPosition',3,gl.SHORT,true,0],['aNormal',3,gl.SHORT,true,6],['aUV',2,gl.UNSIGNED_SHORT,true,12],
     ['aBones',4,gl.UNSIGNED_BYTE,false,16],['aWeights',4,gl.UNSIGNED_BYTE,true,20]]
     .map(([name,...format])=>[gl.getAttribLocation(program,name),...format]);
-  const uniforms=Object.fromEntries(['uView','uProjection','uPose[0]','uPlace','uTurn','uSize','uWardrobe','uEye','uLights','uNeon','uSpot[0]','uOutfit','uHairTone','uStageWear','uShadowPass']
+  const uniforms=Object.fromEntries(['uView','uProjection','uPose[0]','uPlace','uTurn','uSize','uWardrobe','uEye','uLights','uNeon','uSpot[0]','uOutfit','uHairTone','uStageWear','uShadowPass','uClipPlane']
     .map((name)=>[name,gl.getUniformLocation(program,name)]));
   const models=new Map();
   const natural=[1,1,1];
@@ -1235,8 +1383,8 @@ function loadCrowd() {
     {model:'luna',clip:0,pole:true,x:-1.15,y:.445,z:-4.38,tempo:5.60,offset:.60,size:1},
     {model:'ines',clip:0,pole:true,x:1.15,y:.445,z:-4.38,tempo:6.25,offset:.34,size:1,outfit:[.52,.47,.62]},
     {model:'elle',clip:0,x:-3.51,y:.025,z:2.57,turn:2.45,tempo:4.85,offset:.12,size:.985},
-    {model:'mira',clip:1,x:-1.18,y:.055,z:-.92,turn:.79,tempo:2.80,offset:.47,size:1.04},
-    {model:'jules',clip:1,x:1.20,y:.055,z:-.98,turn:-.80,tempo:3.26,offset:.30,size:.98},
+    {model:'mira',clip:0,x:-1.83,y:.055,z:-.39,turn:2.68,tempo:4.80,offset:.47,size:1.04},
+    {model:'jules',clip:0,x:1.82,y:.055,z:-.43,turn:-2.76,tempo:5.21,offset:.30,size:.98},
     {model:'victor',clip:3,x:-6.99,y:.025,z:-1.04,turn:1.49,tempo:3.81,offset:.18,size:1},
     {model:'jules',clip:0,x:6.65,y:.041,z:-4.48,turn:-.80,tempo:5.07,offset:.31,size:1.03,outfit:[.25,.25,.35]},
     {model:'mira',clip:0,x:6.69,y:.041,z:1.40,turn:-.70,tempo:4.71,offset:.74,size:.96,outfit:[.49,.72,1.35],hair:[.39,.24,.21]},
@@ -1284,7 +1432,7 @@ function loadCrowd() {
       }
       return shadows;
     },
-    draw(view,projection,eye,time,spots,shadowPass=false) {
+    draw(view,projection,eye,time,spots,shadowPass=false,clip=[0,1,0,-20]) {
       if(!models.size) return;
       gl.useProgram(program);
       gl.uniformMatrix4fv(uniforms.uView,false,view);
@@ -1295,6 +1443,7 @@ function loadCrowd() {
       gl.uniform1f(uniforms.uNeon,Number(settings.neon));
       gl.uniform2fv(uniforms['uSpot[0]'],spots);
       gl.uniform1f(uniforms.uShadowPass,Number(shadowPass));
+      gl.uniform4fv(uniforms.uClipPlane,clip);
       gl.activeTexture(gl.TEXTURE0);
       gl.disable(gl.CULL_FACE);
       for(const actor of people) {
@@ -1346,29 +1495,182 @@ function stageShadowTarget() {
   return null;
 }
 
+function loadFurnishingMeshes() {
+  const meshes=new Map();
+  let loadedImages=0;
+  const ready=()=>meshes.size>0&&loadedImages===2;
+  const loaded=()=>{loadedImages++;};
+  const color=readTexture('./assets/scene/furnishings-color.webp',undefined,true,loaded);
+  const material=readTexture('./assets/scene/furnishings-material.webp',[128,128,100,64],true,loaded);
+  fetch('./assets/scene/furnishings.bin').then((response)=>{
+    if(!response.ok) throw new Error(`Furniture models returned ${response.status}`);
+    return response.arrayBuffer();
+  }).then((data)=>{
+    const length=new DataView(data).getUint32(0,true);
+    const models=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,length)));
+    const start=Math.ceil((length+4)/4)*4;
+    for(const [name,info] of Object.entries(models)) {
+      const offset=start+info.offset;
+      const mesh=gl.createBuffer(), elements=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data,offset,info.vertices*13),gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,offset+info.vertices*52,info.indices),gl.STATIC_DRAW);
+      meshes.set(name,{mesh,elements,count:info.indices,size:info.size});
+    }
+    requestDraw();
+  }).catch((error)=>console.warn(error.message));
+  return {ready,meshes,color:detailTexture('furnishings-color',color),material:detailTexture('furnishings-material',material,[128,128,100,64])};
+}
+
+function renderTarget(width,height,depth) {
+  const framebuffer=gl.createFramebuffer(), texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+  let depthBuffer=null;
+  if(depth) {
+    depthBuffer=gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,width,height);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);
+  }
+  const ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  const target={width,height,texture,framebuffer,depthBuffer};
+  if(ready) return target;
+  releaseTarget(target);
+  return null;
+}
+
+function releaseTarget(target) {
+  if(!target) return;
+  gl.deleteTexture(target.texture);
+  gl.deleteFramebuffer(target.framebuffer);
+  if(target.depthBuffer) gl.deleteRenderbuffer(target.depthBuffer);
+}
+
+function resizeTarget(target,width,height,depth=true) {
+  if(target?.width===width&&target.height===height) return target;
+  releaseTarget(target);
+  return renderTarget(width,height,depth);
+}
+
+function reflectedView(view,eye,plane,axis) {
+  const camera=Array.from(view);
+  const reflectedEye=Array.from(eye);
+  reflectedEye[axis]=plane*2-eye[axis];
+  for(let row=0;row<4;row++) {
+    camera[12+row]+=view[axis*4+row]*plane*2;
+    camera[axis*4+row]*=-1;
+  }
+  return {view:camera,eye:reflectedEye};
+}
+
+function makeLens() {
+  const vertex=`
+  attribute vec2 aPoint;
+  varying vec2 vUV;
+  void main(){vUV=aPoint*.5+.5;gl_Position=vec4(aPoint,0.,1.);}`;
+  const fragment=`
+  precision mediump float;
+  uniform sampler2D uImage;
+  uniform sampler2D uBloom;
+  uniform vec2 uStep;
+  uniform float uExtract;
+  varying vec2 vUV;
+  vec3 highlight(vec2 uv) {
+    vec3 pixel=texture2D(uImage,uv).rgb;
+    float peak=max(pixel.r,max(pixel.g,pixel.b));
+    return pixel*smoothstep(.43,.88,peak);
+  }
+  void main() {
+    if(uExtract>.5) {
+      vec3 center=highlight(vUV)*.18;
+      center+=(highlight(vUV+vec2(uStep.x,0.))+highlight(vUV-vec2(uStep.x,0.))
+        +highlight(vUV+vec2(0.,uStep.y))+highlight(vUV-vec2(0.,uStep.y)))*.12;
+      center+=(highlight(vUV+uStep)+highlight(vUV-uStep)
+        +highlight(vUV+vec2(uStep.x,-uStep.y))+highlight(vUV+vec2(-uStep.x,uStep.y)))*.085;
+      gl_FragColor=vec4(center,1.);
+    } else {
+      vec4 source=texture2D(uImage,vUV);
+      vec3 bloom=texture2D(uBloom,vUV).rgb;
+      vec2 edge=(vUV-.5)*vec2(1.05,.87);
+      float lens=1.-.44*smoothstep(.17,.75,length(edge));
+      vec3 color=source.rgb*lens+bloom*.38;
+      gl_FragColor=vec4(color,max(source.a,max(bloom.r,max(bloom.g,bloom.b))*.27));
+    }
+  }`;
+  const program=makeProgram(vertex,fragment), geometry=gl.createBuffer();
+  const point=gl.getAttribLocation(program,'aPoint');
+  const uniforms=Object.fromEntries(['uImage','uBloom','uStep','uExtract'].map((name)=>[name,gl.getUniformLocation(program,name)]));
+  gl.bindBuffer(gl.ARRAY_BUFFER,geometry);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  return (scene,bloom)=>{
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,scene.texture);
+    gl.uniform1i(uniforms.uImage,0);
+    gl.uniform1i(uniforms.uBloom,1);
+    gl.bindBuffer(gl.ARRAY_BUFFER,geometry);
+    gl.enableVertexAttribArray(point);
+    gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,bloom.framebuffer);
+    gl.viewport(0,0,bloom.width,bloom.height);
+    gl.uniform2f(uniforms.uStep,2.4/bloom.width,2.4/bloom.height);
+    gl.uniform1f(uniforms.uExtract,1);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,scene.width,scene.height);
+    gl.bindTexture(gl.TEXTURE_2D,bloom.texture);
+    gl.uniform1f(uniforms.uExtract,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+  };
+}
+
 function makeRenderer() {
   const program=makeProgram(vertexShader,fragmentShader);
   let crowd;
   try {crowd=loadCrowd();}
   catch(error) {console.warn(error.message);}
+  const lens=makeLens();
+  const props=loadFurnishingMeshes();
   gl.useProgram(program);
+  const field=(name)=>gl.getAttribLocation(program,name);
   const fields=[['aPosition',3,0],['aNormal',3,3],['aColor',3,6],['aGlow',1,9],['aMaterial',1,10]]
-    .map(([name,size,offset])=>({location:gl.getAttribLocation(program,name),size,offset:offset*4}));
-  const uniforms=Object.fromEntries(['uView','uProjection','uOffset','uEye','uLights','uNeon','uStreet','uGlow','uOverview','uBeams','uSpot[0]','uCrowd','uGuests[0]','uStageShadows']
+    .map(([name,size,offset])=>({location:field(name),size,offset:offset*4}));
+  const propFields=[['aPosition',3,0],['aNormal',3,12],['aTangent',4,24],['aFurnishUV',2,40],['aGlow',1,48]]
+    .map(([name,size,offset])=>({location:field(name),size,offset}));
+  const uv=field('aFurnishUV'), tangent=field('aTangent'), color=field('aColor'), material=field('aMaterial');
+  const uniforms=Object.fromEntries(['uView','uProjection','uOffset','uEye','uLights','uNeon','uStreet','uGlow','uOverview','uBeams','uSpot[0]','uCrowd','uGuests[0]','uStageShadows','uFurnished','uFurnishScale','uFurnishTurn','uClipPlane','uSceneSize','uMirrors','uReflectionPixel']
     .map((name)=>[name,gl.getUniformLocation(program,name)]));
   buildClub();
   const surfaces=readTexture('./assets/scene/surfaces.webp',undefined,true);
   const normalColor=[128,128,255,255];
   const normals=readTexture('./assets/scene/surface-normals.webp',normalColor,true);
-  const contact=contactTexture();
-  let shadowTarget;
-  const maps=[
+  const contact=readTexture('./assets/scene/ambient-shadow.webp',[0,0,0,255],true);
+  let shadowTarget, floorMirror, stageMirror, sceneTarget, bloomTarget;
+  const worldTextures=[
     ['uSurfaces',detailTexture('surfaces',surfaces)],
     ['uSurfaceNormals',detailTexture('surface-normals',normals,normalColor)],
     ['uContact',()=>contact],
     ['uStageShadow',()=>shadowTarget?.texture??contact],
+    ['uFurnishColor',props.color],
+    ['uFurnishMaterial',props.material],
+    ['uFloorMirror',(reflect)=>reflect?contact:floorMirror?.texture??contact],
+    ['uStageMirror',(reflect)=>reflect?contact:stageMirror?.texture??contact],
   ];
-  for(const [unit,[name]] of maps.entries()) gl.uniform1i(gl.getUniformLocation(program,name),unit);
+  for(const [unit,[name]] of worldTextures.entries()) gl.uniform1i(gl.getUniformLocation(program,name),unit);
   const batches=new Map();
   for(const [name,data] of vertices) {
     const buffer=gl.createBuffer();
@@ -1384,6 +1686,10 @@ function makeRenderer() {
   gl.clearColor(0,0,0,0);
 
   function bindGeometry(buffer) {
+    gl.disableVertexAttribArray(uv);
+    gl.disableVertexAttribArray(tangent);
+    gl.vertexAttrib2f(uv,0,0);
+    gl.vertexAttrib4f(tangent,1,0,0,1);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     for(const field of fields) {
       gl.enableVertexAttribArray(field.location);
@@ -1391,28 +1697,50 @@ function makeRenderer() {
     }
   }
 
-  function render(view, projection, eye, roof, door, inside, time) {
-    const beams=inside&&settings.neon&&eye[2]<6.3?spotlightGeometry(time):null;
-    const guestsVisible=inside&&crowd?.ready;
-    const spots=beams?.spots??[100,100,100,100,100,100];
-    const showShadows=settings.ultra&&guestsVisible&&eye[2]<5&&settings.neon;
-    if(showShadows&&shadowTarget===undefined) shadowTarget=stageShadowTarget();
-    if(showShadows&&shadowTarget) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER,shadowTarget.buffer);
-      gl.viewport(0,0,shadowTarget.size,shadowTarget.size);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.disable(gl.DEPTH_TEST);
-      crowd.draw(view,projection,eye,time,spots,true);
-      gl.enable(gl.DEPTH_TEST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  function drawFurnishings(view,projection,inside,reflect,clip) {
+    if(!props.ready()) return;
+    gl.uniform1f(uniforms.uFurnished,1);
+    gl.uniform1f(uniforms.uGlow,Number(settings.lights));
+    gl.disableVertexAttribArray(color);
+    gl.disableVertexAttribArray(material);
+    gl.vertexAttrib1f(material,8);
+    gl.disable(gl.CULL_FACE);
+    for(const item of furnishings) {
+      const model=props.meshes.get(item.name);
+      if(!model||(item.group==='bar-stock'&&!settings.bottles)||(item.group==='facade'&&!inside)) continue;
+      if((clip[1]>.5&&item.position[1]+item.size[1]<clip[3])||(clip[2]>.5&&item.position[2]+item.size[2]*.5<clip[3])) continue;
+      if(reflect&&compact.matches&&item.group==='bar-stock') continue;
+      const mid=[item.position[0],item.position[1]+item.size[1]*.5,item.position[2],1];
+      const relative=multiplyPoint(view,mid), radius=Math.max(...item.size)*.65;
+      if(relative[2]>radius||Math.abs(relative[0])>-relative[2]/projection[0]+radius) continue;
+      const scale=item.size.map((value,i)=>value/model.size[i]);
+      gl.uniform3fv(uniforms.uOffset,item.position);
+      gl.uniform3fv(uniforms.uFurnishScale,scale);
+      gl.uniform2f(uniforms.uFurnishTurn,Math.cos(item.turn),Math.sin(item.turn));
+      gl.vertexAttrib3fv(color,item.color);
+      gl.bindBuffer(gl.ARRAY_BUFFER,model.mesh);
+      for(const field of propFields) {
+        gl.enableVertexAttribArray(field.location);
+        gl.vertexAttribPointer(field.location,field.size,gl.FLOAT,false,52,field.offset);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
+      gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_SHORT,0);
     }
+    gl.enable(gl.CULL_FACE);
+    gl.uniform1f(uniforms.uFurnished,0);
+  }
+
+  function drawScene(view,projection,eye,roof,door,inside,time,spots,beams,guestsVisible,shadows,target,clip,reflect,mirrors) {
+    const w=target?.width??canvas.width,h=target?.height??canvas.height;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target?.framebuffer??null);
+    gl.viewport(0,0,w,h);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.frontFace(reflect?gl.CW:gl.CCW);
     gl.useProgram(program);
-    for(const [unit,[,texture]] of maps.entries()) {
+    for(const [unit,[,texture]] of worldTextures.entries()) {
       gl.activeTexture(gl.TEXTURE0+unit);
-      gl.bindTexture(gl.TEXTURE_2D,texture());
+      gl.bindTexture(gl.TEXTURE_2D,texture(reflect));
     }
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(uniforms.uView,false,view);
     gl.uniformMatrix4fv(uniforms.uProjection,false,projection);
     gl.uniform3fv(uniforms.uEye,eye);
@@ -1421,13 +1749,19 @@ function makeRenderer() {
     gl.uniform1f(uniforms.uStreet,Number(settings.street));
     gl.uniform1f(uniforms.uOverview,inside?0:1);
     gl.uniform1f(uniforms.uBeams,Number(Boolean(beams)));
-    gl.uniform1f(uniforms.uStageShadows,Number(Boolean(showShadows&&shadowTarget)));
-    if(beams) gl.uniform2fv(uniforms['uSpot[0]'],beams.spots);
+    gl.uniform1f(uniforms.uStageShadows,Number(shadows));
+    gl.uniform1f(uniforms.uFurnished,0);
+    gl.uniform4fv(uniforms.uClipPlane,clip);
+    gl.uniform2f(uniforms.uSceneSize,w,h);
+    gl.uniform3fv(uniforms.uMirrors,mirrors);
+    gl.uniform2f(uniforms.uReflectionPixel,1/(floorMirror?.width??stageMirror?.width??1),1/(floorMirror?.height??stageMirror?.height??1));
+    if(beams) gl.uniform2fv(uniforms['uSpot[0]'],spots);
     gl.uniform1f(uniforms.uCrowd,Number(Boolean(guestsVisible)));
-    guestPositions=guestsVisible?crowd.positions(time):null;
     if(guestPositions) gl.uniform3fv(uniforms['uGuests[0]'],guestPositions);
     for(const [name,batch] of batches) {
-      if((name==='cutaway'&&inside)||(name==='facade'&&!inside)||(name==='roof'&&roof<.01)||(name==='bar-stock'&&!settings.bottles)) continue;
+      if(name==='glass'||(name==='cutaway'&&inside)||(name==='facade'&&!inside)||(name==='roof'&&roof<.01)) continue;
+      if((name==='furniture-fallback'||name==='bottles-fallback')&&props.ready()) continue;
+      if((name==='bar-stock'||name==='bottles-fallback')&&!settings.bottles) continue;
       const offset=name==='roof'?[0,(1-roof)*4.9,0]:name==='door'?[door*-1.98,0,0]:[0,0,0];
       const glowing=name==='neon'?settings.neon:name==='street'?settings.street:name==='room-glow'?settings.lights:true;
       gl.uniform3fv(uniforms.uOffset,offset);
@@ -1435,27 +1769,89 @@ function makeRenderer() {
       bindGeometry(batch.buffer);
       gl.drawArrays(gl.TRIANGLES,0,batch.count);
     }
-    if(guestsVisible) crowd.draw(view,projection,eye,time,spots);
-    if(beams) {
+    drawFurnishings(view,projection,inside,reflect,clip);
+    if(guestsVisible) crowd.draw(view,projection,eye,time,spots,false,clip);
+    const glass=batches.get('glass');
+    if(beams||glass) {
       gl.useProgram(program);
       gl.uniform3f(uniforms.uOffset,0,0,0);
-      bindGeometry(lightBeams);
-      gl.bufferData(gl.ARRAY_BUFFER,beams.vertices,gl.DYNAMIC_DRAW);
       gl.enable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
-      gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
       gl.depthMask(false);
-      gl.drawArrays(gl.TRIANGLES,0,beams.vertices.length/11);
+      if(glass) {
+        bindGeometry(glass.buffer);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.drawArrays(gl.TRIANGLES,0,glass.count);
+      }
+      if(beams) {
+        bindGeometry(lightBeams);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+        gl.drawArrays(gl.TRIANGLES,0,beams.vertices.length/11);
+      }
       gl.depthMask(true);
       gl.enable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
     }
+    gl.frontFace(gl.CCW);
+  }
+
+  function render(view, projection, eye, roof, door, inside, time) {
+    const beams=inside&&settings.neon&&eye[2]<6.3?spotlightGeometry(time):null;
+    const guestsVisible=inside&&crowd?.ready;
+    const spots=beams?.spots??[100,100,100,100,100,100];
+    guestPositions=guestsVisible?crowd.positions(time):null;
+    if(beams) {
+      gl.bindBuffer(gl.ARRAY_BUFFER,lightBeams);
+      gl.bufferData(gl.ARRAY_BUFFER,beams.vertices,gl.DYNAMIC_DRAW);
+    }
+    const showShadows=guestPositions&&settings.neon&&eye[2]<5&&(!compact.matches||settings.ultra||renderScale>.79);
+    if(showShadows&&shadowTarget===undefined) shadowTarget=stageShadowTarget();
+    if(showShadows&&shadowTarget) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER,shadowTarget.buffer);
+      gl.viewport(0,0,shadowTarget.size,shadowTarget.size);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.DEPTH_TEST);
+      crowd.draw(view,projection,eye,time,spots,true);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    const useReflections=inside&&eye[2]<6.3&&roof>.82;
+    const stageInView=multiplyPoint(view,[0,.422,-3.97,1]);
+    const stageVisible=useReflections&&stageInView[2]<-.8&&Math.abs(stageInView[0])<-stageInView[2]/projection[0]+2.4;
+    const glassInView=multiplyPoint(view,[6.83,1.69,.005,1]);
+    const wallVisible=useReflections&&eye[0]>3.64&&eye[2]>.1&&glassInView[2]<-.35&&Math.abs(glassInView[0])<-glassInView[2]/projection[0]+.9;
+    const floorVisible=useReflections&&!wallVisible&&(!compact.matches||!stageVisible);
+    const longSide=Math.max(canvas.width,canvas.height);
+    const fit=Math.min(1,(settings.ultra?1000:compact.matches?400:660)/longSide);
+    const width=Math.max(1,Math.round(canvas.width*fit)),height=Math.max(1,Math.round(canvas.height*fit));
+    if(floorVisible||wallVisible) floorMirror=resizeTarget(floorMirror,width,height);
+    if(stageVisible) stageMirror=resizeTarget(stageMirror,width,height);
+    const ground=wallVisible?[floorMirror,.005,2,wallVisible]:[floorMirror,.056,1,floorVisible];
+    const lightState=Number(settings.lights)+2*Number(settings.neon)+4*Number(settings.street)+8*Number(settings.bottles);
+    for(const [target,plane,axis,visible] of [ground,[stageMirror,.422,1,stageVisible]]) {
+      if(!target||!visible) continue;
+      const previous=target.frame;
+      if(previous&&time>0&&previous.axis===axis&&previous.lightState===lightState&&previous.door===door&&previous.roof===roof&&time>=previous.time&&time-previous.time<.073
+        &&view.every((value,i)=>Math.abs(value-previous.view[i])<.0015)) continue;
+      const reflected=reflectedView(view,eye,plane,axis);
+      const clip=[0,0,0,plane+.004];
+      clip[axis]=1;
+      drawScene(reflected.view,projection,reflected.eye,roof,door,inside,time,spots,beams,guestsVisible,false,target,clip,true,[0,0,0]);
+      target.frame={time,axis,lightState,door,roof,view};
+    }
+    const useLens=inside&&roof>.82;
+    if(useLens) {
+      sceneTarget=resizeTarget(sceneTarget,canvas.width,canvas.height);
+      bloomTarget=resizeTarget(bloomTarget,Math.max(1,Math.round(width*.48)),Math.max(1,Math.round(height*.48)),false);
+    }
+    const post=useLens&&sceneTarget&&bloomTarget;
+    const mirrors=[Number(Boolean(floorVisible&&floorMirror)),Number(Boolean(stageVisible&&stageMirror)),Number(Boolean(wallVisible&&floorMirror))];
+    drawScene(view,projection,eye,roof,door,inside,time,spots,beams,guestsVisible,Boolean(showShadows&&shadowTarget),post?sceneTarget:null,[0,1,0,-20],false,mirrors);
+    if(post) lens(sceneTarget,bloomTarget);
   }
   render.hasCrowd=()=>Boolean(crowd?.ready);
   render.guestPositions=()=>guestPositions;
   return render;
 }
-
 function viewMatrix(eye,target) {
   const back=norm(subtract(eye,target));
   const right=norm(cross([0,1,0],back));
@@ -1589,7 +1985,7 @@ let viewportWidth=1,viewportHeight=1;
 let renderScale=1, slowFrames=0;
 let renderer;
 let pointer=null, stickPointer=null;
-let stickSide=0, stickForward=0;
+let stickSide=0, stickForward=0, stridePhase=0;
 const heldKeys=new Set();
 const walkKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 const hotspotLayer=document.querySelector('#hotspots');
@@ -1823,8 +2219,12 @@ function updateWalk(delta) {
   const forward=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stickForward;
   const scale=Math.max(1,Math.hypot(side,forward));
   yaw+=(down('ArrowRight')-down('ArrowLeft'))*delta*.00215;
+  const before=walkPosition;
   if(side||forward) walkStep(side/scale,forward/scale,delta*.00265);
-  camera=eyeView(walkPosition,yaw,pitch);
+  const traveled=Math.hypot(walkPosition[0]-before[0],walkPosition[2]-before[2]);
+  stridePhase+=traveled*9.5;
+  const lift=reducedMotion.matches?0:Math.sin(stridePhase)*.013*clamp(traveled/Math.max(.01,delta*.0016),0,1);
+  camera=eyeView([walkPosition[0],eyeHeight+lift,walkPosition[2]],yaw,pitch);
 }
 
 function drawMap() {
