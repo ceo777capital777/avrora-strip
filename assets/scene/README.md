@@ -1,0 +1,7 @@
+# Nocturne tour assets
+
+The four character meshes and their skin, hair and clothing textures come from the CC0 releases of [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), [Suits 01](https://static.makehumancommunity.org/assets/assetpacks/suits01.html), [Dress 01](https://static.makehumancommunity.org/assets/assetpacks/dress01.html), [Shoes 01](https://static.makehumancommunity.org/assets/assetpacks/shoes01.html), and [Hair 01](https://static.makehumancommunity.org/assets/assetpacks/hair01.html). The tour uses modified meshes, recolored wardrobe textures, and original skeletal animation.
+
+The CC0 surface atlases use [Rectangular Parquet](https://polyhaven.com/a/rectangular_parquet), [Grey Cartago 01](https://polyhaven.com/a/grey_cartago_01), [Velour Velvet](https://polyhaven.com/a/velour_velvet), and [Leather Red 03](https://polyhaven.com/a/leather_red_03) from Poly Haven.
+
+Each character has a WebP texture atlas and a little-endian binary mesh. The 24-byte header gives the vertex, index, joint, frame-per-clip, and clip counts followed by a reserved word. Each 24-byte vertex stores signed normalized position and normal vectors, an unsigned normalized UV pair, four joint indices, and four normalized weights. Positions are in units of 2.5 metres. The vertex buffer is followed by 16-bit indices, padding to four-byte alignment, and column-major joint matrices as 32-bit floats. The clip order is idle, dance, walk, and bar service.

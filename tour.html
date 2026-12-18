@@ -614,6 +614,45 @@ function cylinder(x,y,z,r,h,hex,{ group='fixed', glow=0, material=0, sides=18, t
   }
 }
 
+function upholstered(x,y,z,w,h,d,turn,hex,radius=.10) {
+  const color=rgb(hex), c=Math.cos(turn),s=Math.sin(turn);
+  const bevel=Math.min(radius,w/3,h/2,d/3), r=Math.min(w/2,d/2,bevel*1.5);
+  const layers=[[-h/2+bevel,-Math.PI/2],[-h/2+bevel,-Math.PI/4],[-h/2+bevel,0],[h/2-bevel,0],[h/2-bevel,Math.PI/4],[h/2-bevel,Math.PI/2]];
+  const rings=layers.map(([level,angle])=>{
+    const round=r-bevel+bevel*Math.cos(angle);
+    const height=level+bevel*Math.sin(angle);
+    return Array.from({length:20},(_,i)=>{
+      const corner=Math.floor(i/5), center=(corner+.5)*Math.PI/2;
+      const heading=(corner+(i%5)/4)*Math.PI/2;
+      const nx=Math.cos(heading),nz=Math.sin(heading);
+      const a=Math.sign(Math.cos(center))*(w/2-r)+round*nx;
+      const b=Math.sign(Math.sin(center))*(d/2-r)+round*nz;
+      return [[x+a*c+b*s,y+height,z-a*s+b*c],[(nx*c+nz*s)*Math.cos(angle),Math.sin(angle),(-nx*s+nz*c)*Math.cos(angle)]];
+    });
+  });
+  const push=([p,n])=>pushVertex('fixed',p,n,color,0,3);
+  for(let i=0;i<20;i++) {
+    const j=(i+1)%20;
+    for(let row=0;row<rings.length-1;row++) {
+      const a=rings[row],b=rings[row+1];
+      for(const point of [a[i],b[i],b[j],a[i],b[j],a[j]]) push(point);
+    }
+    for(const point of [[[x,y+h/2,z],[0,1,0]],rings.at(-1)[j],rings.at(-1)[i]]) push(point);
+  }
+}
+
+function curtain(left,right,z,bottom,top,hex) {
+  const color=rgb(hex), height=top-bottom, panels=Math.ceil((right-left)*30);
+  for(let row=0;row<8;row++) for(let i=0;i<panels;i++) {
+    for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
+      const x=lerp(left,right,(i+a)/panels), y=bottom+(row+b)*height/8;
+      const wave=x*32+y*.48;
+      const depth=.028*Math.sin(wave)+.011*Math.sin(wave*.49);
+      pushVertex('fixed',[x,y,z+depth],norm([-.90*Math.cos(wave),0,1]),color,0,3);
+    }
+  }
+}
+
 function rails(group,y,hex,glow=0) {
   box(0,y,-5.91,15.8,.038,.045,hex,{group,glow});
   box(-7.92,y,0,.048,.038,11.8,hex,{group,glow});
@@ -623,7 +662,7 @@ function rails(group,y,hex,glow=0) {
 function sofa(x,z,length,turn,hex) {
   const c=Math.cos(turn),s=Math.sin(turn);
   addRect(x,z,Math.abs(c)*length+Math.abs(s)*.86,Math.abs(s)*length+Math.abs(c)*.86);
-  const place=(dx,y,dz,w,h,d,tone) => box(x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,tone,{turn,material:3});
+  const place=(dx,y,dz,w,h,d,tone) => upholstered(x+dx*c+dz*s,y,z-dx*s+dz*c,w,h,d,turn,tone);
   place(0,.15,0,length,.3,.78,0x211327);
   place(0,.39,.015,length-.12,.33,.79,hex);
   place(0,.75,-.33,length,.65,.24,hex);
@@ -664,20 +703,33 @@ function lamp(x,z,y,group='room-glow',tone=0xffbb75) {
   cylinder(x,y-.04,z,.156,.036,tone,{group,glow:1.75,sides:20});
 }
 
+function tableLamp(x,z,y) {
+  cylinder(x,y+.014,z,.080,.028,0x956b44,{sides:22});
+  cylinder(x,y+.13,z,.013,.23,0xba8d52,{sides:12});
+  cylinder(x,y+.255,z,.085,.133,0xd18f52,{group:'room-glow',glow:.82,sides:24,top:.053});
+  cylinder(x,y+.185,z,.090,.016,0x916938,{sides:24});
+  cylinder(x,y+.327,z,.056,.014,0xa77b49,{sides:18});
+}
+
 function sign(exterior=false) {
   const alphabet={
-    N:['10001','11001','10101','10011','10001'],
-    O:['01110','10001','10001','10001','01110'],
-    C:['01111','10000','10000','10000','01111'],
-    T:['11111','00100','00100','00100','00100'],
-    U:['10001','10001','10001','10001','01110'],
-    R:['11110','10001','11110','10100','10010'],
-    E:['11111','10000','11110','10000','11111'],
+    N:[[[0,0],[0,1],[.65,0],[.65,1]]],
+    O:[Array.from({length:21},(_,i)=>[.335+.335*Math.cos(i*Math.PI/10),.5+.5*Math.sin(i*Math.PI/10)])],
+    C:[Array.from({length:19},(_,i)=>{const a=.65+i*(2*Math.PI-1.3)/18;return [.335+.335*Math.cos(a),.5+.5*Math.sin(a)];})],
+    T:[[[0,1],[.68,1]],[[.34,1],[.34,0]]],
+    U:[[[0,1],[0,.32],[.03,.15],[.14,.04],[.33,0],[.52,.04],[.63,.15],[.66,.32],[.66,1]]],
+    R:[[[0,0],[0,1],[.44,1],[.57,.96],[.65,.83],[.65,.69],[.55,.56],[.43,.53],[0,.53]],[[.33,.53],[.68,0]]],
+    E:[[[.64,1],[0,1],[0,0],[.65,0]],[[0,.51],[.53,.51]]],
   };
-  const cell=exterior?.053:.108, word='NOCTURNE';
-  for (const [letterIndex, letter] of [...word].entries()) {
-    for (const [row,pixels] of alphabet[letter].entries()) for(const [column,pixel] of [...pixels].entries()) {
-      if(pixel==='1') box((letterIndex*6+column-23)*cell,(exterior?3.12:2.52)-row*cell,exterior?6.18:-5.71,cell*.95,cell*.9,.02,exterior?0xffd49d:0xf0b1ed,{group:exterior?'street':'neon',glow:1.35});
+  const size=exterior?.36:.51, width=exterior?.014:.023, z=exterior?6.182:-5.728;
+  const group=exterior?'street':'neon', color=rgb(exterior?0xeed4a7:0xffb5df);
+  for(const [index,letter] of [...'NOCTURNE'].entries()) for(const stroke of alphabet[letter]) {
+    const points=stroke.map(([x,y])=>[(index*.96+x-3.69)*size,(exterior?2.798:2.025)+y*size]);
+    for(let i=1;i<points.length;i++) {
+      const [x,y]=points[i-1],[a,b]=points[i],len=Math.hypot(a-x,b-y);
+      const dx=(b-y)*width/len,dy=(x-a)*width/len;
+      const p=[x+dx,y+dy,z],q=[a+dx,b+dy,z],r=[a-dx,b-dy,z],s=[x-dx,y-dy,z];
+      for(const corner of [p,q,r,p,r,s]) pushVertex(group,corner,[0,0,1],color,1.30,0);
     }
   }
 }
@@ -726,11 +778,13 @@ function buildClub() {
   for (const x of [-5,0,5]) box(x,3.26,0,.2,.24,11.75,0x4d3852,{group:'roof'});
   for(const z of [-3.1,3.1]) for(const x of [-6.3,-2.8,2.5,6.5]) lamp(x,z,3.09,'room-glow',0xffbea2);
   cylinder(0,3.05,.1,.76,.045,0x765540,{sides:40});
+  cylinder(0,3.026,.1,.55,.033,0x916641,{sides:40});
   cylinder(0,3.16,.1,.035,.28,0x9d764d);
   for(let i=0;i<24;i++) {
     const angle=i*Math.PI/12;
     const x=Math.cos(angle)*.68,z=.1+Math.sin(angle)*.68;
-    cylinder(x,2.96-(i%3)*.035,z,.024,.20,0xffd49a,{group:'room-glow',glow:1.9,sides:8});
+    cylinder(x,2.96-(i%3)*.035,z,.021,.17+(i%3)*.052,0xf8c98f,{group:'room-glow',glow:1.12,sides:8});
+    cylinder(x,3.02,z,.030,.055,0x836043,{sides:12});
   }
   rails('neon',2.93,0xe783ff,1.65);
   rails('fixed',.24,0x784c6f);
@@ -739,10 +793,8 @@ function buildClub() {
     box(x+.13,1.65,-5.72,.026,2.36,.025,0xe98aff,{group:'neon',glow:1.3});
   }
   box(0,1.99,-5.82,5.95,2.07,.15,0x261432,{material:3});
-  for(const side of [-1,1]) for(let i=0;i<15;i++) {
-    const x=side*(2.49+i*.112);
-    box(x,1.60,-5.69+Math.sin(i*.8)*.026,.075,2.50,.075,i%2?0x4a2338:0x55283d,{material:3});
-  }
+  curtain(-4.27,-2.36,-5.67,.24,2.94,0x621c36);
+  curtain(2.36,4.27,-5.67,.24,2.94,0x621c36);
   for(const x of [-2.56,0,2.56]) {
     box(x,3.13,-2.88,.18,.14,.14,0x302535,{group:'facade'});
     cylinder(x,3.03,-2.88,.09,.07,0xa58ebc,{group:'neon',glow:1.4,sides:14});
@@ -785,7 +837,7 @@ function buildClub() {
   for(const z of [-3.3,-2.12,-.94,.26,1.43,2.46]) {
     cylinder(-4.95,.075,z,.19,.10,0x795763);
     cylinder(-4.95,.41,z,.034,.73,0x986d78);
-    cylinder(-4.95,.78,z,.20,.14,0x6e3d56,{material:3,solid:true});
+    cylinder(-4.95,.78,z,.20,.14,0x6e3d56,{material:5,solid:true});
   }
   drink(-5.72,-1.20,1.07,0xc48cef);
   drink(-5.71,.12,1.07,0xa49279);
@@ -807,11 +859,22 @@ function buildClub() {
   sofa(7.51,-3.46,3.0,-Math.PI/2,0x954e74);
   table(6.75,-3.58,.65);
   drink(6.75,-3.58,.67,0xd796e2);
+  tableLamp(7.06,-3.71,.69);
   lamp(6.9,-4.23,2.71);
   sofa(7.47,2.62,3.71,-Math.PI/2,0x72528e);
   sofa(6.08,5.37,3.4,Math.PI,0x72528e);
   table(6.55,2.87,.74);
   drink(6.6,2.90,.67,0xd490c1);
+  tableLamp(6.8,3.14,.69);
+  for(const z of [-5.0,-3.69,-2.38,-1.07,.75,2.06,3.37,4.68]) {
+    box(7.875,1.94,z,.045,1.62,1.22,0x4a2d4d,{group:'facade',material:3});
+    for(const edge of [z-.62,z+.62]) box(7.835,1.94,edge,.024,1.62,.023,0x9b7457,{group:'facade'});
+    for(const edge of [1.12,2.76]) box(7.835,edge,z,.024,.022,1.24,0x9b7457,{group:'facade'});
+  }
+  for(const z of [-4.02,2.71]) {
+    box(7.81,2.10,z,.10,.53,.14,0xa67a56,{group:'facade'});
+    cylinder(7.74,2.105,z,.048,.43,0xf4c990,{group:'room-glow',glow:1.28,sides:12});
+  }
   box(6.83,1.69,-.07,1.78,1.03,.044,0xb885bc,{material:2});
   box(6.83,1.69,-.041,1.65,.9,.025,0x201631,{material:2});
   box(6.83,1.10,-.04,1.76,.024,.021,0xca83fc,{group:'neon',glow:1.6});
@@ -850,8 +913,8 @@ function spotlightGeometry(time) {
       for(let j=0;j<beamSides;j++) {
         const start=j*2*Math.PI/beamSides, finish=(j+1)*2*Math.PI/beamSides;
         const p=rim(a,ra,start),q=rim(a,ra,finish),u=rim(b,rb,start),v=rim(b,rb,finish);
-        for(const [point,alpha] of [[p,alphaA],[u,alphaB],[v,alphaB],[p,alphaA],[v,alphaB],[q,alphaA]]) {
-          data.push(...point,0,1,0,...color,alpha,4);
+        for(const [point,center,alpha] of [[p,a,alphaA],[u,b,alphaB],[v,b,alphaB],[p,a,alphaA],[v,b,alphaB],[q,a,alphaA]]) {
+          data.push(...point,...norm(subtract(point,center)),...color,alpha,4);
         }
       }
     }
@@ -890,51 +953,80 @@ uniform float uGlow;
 uniform float uOverview;
 uniform float uBeams;
 uniform vec2 uSpot[3];
+uniform sampler2D uSurfaces;
+uniform sampler2D uSurfaceNormals;
+uniform sampler2D uContact;
+uniform float uCrowd;
+uniform vec3 uGuests[7];
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vColor;
 varying float vGlow;
 varying float vMaterial;
-float spread(vec3 source, float falloff) {
+float spread(vec3 normal, vec3 source, float falloff) {
   vec3 ray = source - vWorld;
-  float incidence = max(dot(normalize(vNormal), normalize(ray)), 0.);
-  return (.16 + .84 * incidence) / (1. + falloff * dot(ray, ray));
+  float incidence = max(dot(normal, normalize(ray)), 0.);
+  return (.09 + .91 * incidence) / (1. + falloff * dot(ray, ray));
 }
-float grain(vec2 p) {
-  return fract(sin(dot(p,vec2(13.13,71.73)))*213.95);
+vec2 tile(vec2 uv, vec2 offset) {
+  return offset + .003 + fract(uv)*.494;
 }
 void main() {
-  if(vMaterial > 3.5) {
-    gl_FragColor = vec4(vColor, vGlow);
+  if(vMaterial > 3.5 && vMaterial < 4.5) {
+    float edge=abs(dot(normalize(vNormal),normalize(uEye-vWorld)));
+    gl_FragColor = vec4(vColor, vGlow*smoothstep(.04,.77,edge));
     return;
   }
   vec3 normal = normalize(vNormal);
-  float daylight = max(dot(normal, normalize(vec3(-.6,.9,.42))),0.);
-  vec3 tint = vec3(.25,.22,.28) + vec3(.35,.30,.39) * (daylight * .72 + .24) * (uOverview*.8 + .28);
-  tint += vec3(1.,.70,.47) * (spread(vec3(-.2,3.3,1.8),.12) + spread(vec3(6.6,2.7,1.),.36) + spread(vec3(-5.4,2.8,-1.),.37)) * uLights * .93;
-  tint += vec3(.61,.30,.91) * (spread(vec3(.4,2.,-3.4),.15)+spread(vec3(-6.3,1.9,-1.7),.20)+spread(vec3(4.4,2.,2.8),.27)) * uNeon;
-  tint += vec3(.93,.22,.62) * spread(vec3(1.7,1.,-4.3),.20) * uNeon * .9;
-  tint += vec3(1.,.54,.28) * (spread(vec3(-7.3,2.3,7.8),.45)+spread(vec3(7.3,2.3,7.8),.45)) * uStreet;
-  tint += vec3(1.,.74,.44) * (spread(vec3(-1.5,2.12,6.47),.7)+spread(vec3(1.5,2.12,6.47),.7)) * uStreet * .7;
   float textureTone = 1.;
-  if (vMaterial > .5 && vMaterial < 1.5) {
-    vec2 plank = vWorld.xz * vec2(1.05,3.7);
-    plank.x += mod(floor(plank.y),2.)*.43;
-    vec2 grid = abs(fract(plank)-.5);
-    float seams = smoothstep(.47,.495,max(grid.x,grid.y));
-    float stripe = sin(vWorld.z*41. + sin(vWorld.x*3.)*1.5);
-    textureTone = .92 + .16*grain(floor(plank)) + .07*stripe - seams*.23;
+  float roughness = .37;
+  vec3 surfaceColor = vColor;
+  if(vMaterial>.5) {
+    bool floor = vMaterial<1.5;
+    bool stone = vMaterial<2.5&&!floor;
+    bool leather = vMaterial>4.5;
+    vec3 n=abs(normal);
+    vec3 tangent=n.y>max(n.x,n.z)?vec3(1.,0.,0.):n.x>n.z?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    vec3 bitangent=n.y>max(n.x,n.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
+    vec2 uv=vec2(dot(tangent,vWorld),dot(bitangent,vWorld))*(floor?.34:stone?.44:leather?1.7:1.04);
+    vec2 region=floor?vec2(0.):stone?vec2(.5,0.):leather?vec2(.5):vec2(0.,.5);
+    vec2 samplePosition=tile(uv,region);
+    vec3 tex=texture2D(uSurfaces,samplePosition,-.65).rgb;
+    vec2 detail=texture2D(uSurfaceNormals,samplePosition,-.65).rg*2.-1.;
+    normal=normalize(normal+(tangent*detail.x-bitangent*detail.y)*(stone?.23:.34));
+    textureTone=mix(.48,1.31,dot(tex,vec3(.2126,.7152,.0722)));
+    surfaceColor*=textureTone;
+    if(floor) surfaceColor=mix(surfaceColor,tex*vec3(.49,.36,.33),.62);
+    roughness=floor?.48:stone?.19:leather?.47:.88;
   }
-  if (vMaterial > 1.5 && vMaterial < 2.5) {
-    float ridge = sin(vWorld.x*12. + vWorld.y*21. + vWorld.z*14. + sin(vWorld.z*7.)*1.6+sin(vWorld.x*31.+vWorld.z*10.)*.25);
-    float vein = pow(max(0.,ridge),13.);
-    textureTone = .90 + vein*.23 + .10*grain(floor((vWorld.xz+vWorld.yy)*55.));
+  float daylight = max(dot(normal, normalize(vec3(-.6,.9,.42))),0.);
+  vec3 tint = vec3(.22,.20,.25) + vec3(.30,.28,.33) * (daylight * .72 + .24) * (uOverview*.8 + .28);
+  tint += vec3(1.,.75,.53) * (spread(normal,vec3(0.,3.12,.1),.16) + spread(normal,vec3(6.6,2.7,1.),.36) + spread(normal,vec3(-5.4,2.8,-1.),.37)) * uLights;
+  tint += vec3(.57,.30,.91) * (spread(normal,vec3(.4,2.,-3.4),.15)+spread(normal,vec3(-6.3,1.9,-1.7),.20)+spread(normal,vec3(4.4,2.,2.8),.27)) * uNeon;
+  tint += vec3(.91,.25,.57) * spread(normal,vec3(1.7,1.,-4.3),.20) * uNeon;
+  tint += vec3(1.,.57,.31) * (spread(normal,vec3(-7.3,2.3,7.8),.45)+spread(normal,vec3(7.3,2.3,7.8),.45)) * uStreet;
+  tint += vec3(1.,.74,.44) * (spread(normal,vec3(-1.5,2.12,6.47),.7)+spread(normal,vec3(1.5,2.12,6.47),.7)) * uStreet * .7;
+  vec3 color = surfaceColor * tint;
+  if(vWorld.y<.30) {
+    float contact=texture2D(uContact,(vWorld.xz+vec2(9.,6.))/vec2(18.,16.)).r;
+    color*=1.-contact*.43*(1.-smoothstep(.0,.30,vWorld.y));
   }
-  if (vMaterial > 2.5) textureTone = .92 + .12*abs(normal.y) + .035*sin(vWorld.y*130. + vWorld.x*93. + vWorld.z*85.);
-  vec3 color = vColor * tint * textureTone;
+  if(uCrowd>.5&&normal.y>.64&&vWorld.y<.48) {
+    float shadow=0.;
+    for(int i=0;i<7;i++) {
+      vec3 delta=vWorld-uGuests[i];
+      float contact=1.-smoothstep(.01,.19,dot(delta.xz,delta.xz)+delta.y*delta.y*13.);
+      shadow=max(shadow,contact);
+    }
+    color*=1.-shadow*.38;
+  }
   vec3 viewDir = normalize(uEye - vWorld);
-  float sheen = pow(max(dot(normal, normalize(viewDir + normalize(vec3(.43,.88,.25)))), 0.), 26.);
-  color += vec3(.19,.084,.19)*sheen*uLights*textureTone;
+  vec3 mirrorRay=reflect(-viewDir,normal);
+  vec3 warm=vec3(0.,3.04,.1)-vWorld;
+  vec3 cool=vec3(.2,2.3,-4.5)-vWorld;
+  float warmGlint=pow(max(dot(mirrorRay,normalize(warm)),0.),mix(75.,8.,roughness))/(1.+.21*dot(warm,warm));
+  float coolGlint=pow(max(dot(mirrorRay,normalize(cool)),0.),mix(38.,6.,roughness))/(1.+.15*dot(cool,cool));
+  color += (vec3(1.,.66,.35)*warmGlint*uLights+vec3(.78,.28,1.)*coolGlint*uNeon)*mix(.63,.13,roughness);
   if(uBeams>.5 && normal.y>.3 && vWorld.y<.6) {
     float lightMark=0.;
     for(int i=0;i<3;i++) {
@@ -943,12 +1035,12 @@ void main() {
     }
     color += vec3(.17,.083,.32) * lightMark * normal.y * (1.-vWorld.y*1.6);
   }
-  color += vColor * vGlow * uGlow * .83;
+  color += vColor * vGlow * uGlow * .75;
   color = mix(color, vec3(.11,.062,.17), clamp((distance(vWorld,uEye)-27.)*.009,0.,.23)*(1.-uOverview));
   gl_FragColor = vec4(pow(clamp(color,0.,1.0),vec3(.91)),1.);
 }`;
 
-function makeRenderer() {
+function makeProgram(vertex,fragment) {
   function compile(type, source) {
     const shader=gl.createShader(type);
     gl.shaderSource(shader,source);
@@ -957,16 +1049,231 @@ function makeRenderer() {
     return shader;
   }
   const program=gl.createProgram();
-  gl.attachShader(program,compile(gl.VERTEX_SHADER,vertexShader));
-  gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragmentShader));
+  gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
+  gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  return program;
+}
+
+function readTexture(url,placeholder=[128,128,128,255],mipmaps=false,onLoad) {
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(placeholder));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  const image=new Image();
+  image.onload=()=>{
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    if(mipmaps) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    }
+    onLoad?.(texture);
+    requestDraw();
+  };
+  image.src=url;
+  return texture;
+}
+
+function contactTexture() {
+  const size=128, pixels=new Uint8Array(size*size);
+  for(let row=0;row<size;row++) for(let col=0;col<size;col++) {
+    const x=(col+.5)*18/size-9,z=(row+.5)*16/size-6;
+    let occlusion=0;
+    for(const shape of obstacles) {
+      const dx=Math.abs(x-shape.x), dz=Math.abs(z-shape.z);
+      const distance=shape.r?Math.hypot(dx,dz)-shape.r:Math.hypot(Math.max(0,dx-shape.halfX),Math.max(0,dz-shape.halfZ));
+      occlusion=Math.max(occlusion,1-smooth(clamp((distance+.06)/.7,0,1)));
+    }
+    pixels[row*size+col]=Math.round(occlusion*255);
+  }
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,size,size,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return texture;
+}
+
+const castShader = `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+attribute vec2 aUV;
+attribute vec4 aBones;
+attribute vec4 aWeights;
+uniform mat4 uView;
+uniform mat4 uProjection;
+uniform mat4 uPose[23];
+uniform vec3 uPlace;
+uniform vec2 uTurn;
+uniform float uSize;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec2 vUV;
+vec3 orient(vec3 p) {
+  return vec3(uTurn.x*p.x+uTurn.y*p.z,p.y,-uTurn.y*p.x+uTurn.x*p.z);
+}
+void main() {
+  mat4 skin=uPose[int(aBones.x)]*aWeights.x+uPose[int(aBones.y)]*aWeights.y
+    +uPose[int(aBones.z)]*aWeights.z+uPose[int(aBones.w)]*aWeights.w;
+  vec3 point=(skin*vec4(aPosition*2.5,1.)).xyz;
+  vWorld=orient(point*uSize)+uPlace;
+  vNormal=orient(mat3(skin)*aNormal);
+  vUV=aUV;
+  gl_Position=uProjection*uView*vec4(vWorld,1.);
+}`;
+const castPaint = `
+precision mediump float;
+uniform sampler2D uWardrobe;
+uniform vec3 uEye;
+uniform float uLights;
+uniform float uNeon;
+uniform vec2 uSpot[3];
+uniform vec3 uOutfit;
+uniform vec3 uHairTone;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec2 vUV;
+float bounce(vec3 aim,vec3 normal,float falloff) {
+  vec3 delta=aim-vWorld;
+  return (.16+.84*max(dot(normalize(delta),normal),0.))/(1.+dot(delta,delta)*falloff);
+}
+void main() {
+  vec4 cloth=texture2D(uWardrobe,vUV);
+  if(cloth.a<.43) discard;
+  if(vUV.y>.5&&vUV.x<.50) cloth.rgb*=vUV.x<.25?uHairTone:uOutfit;
+  vec3 normal=normalize(vNormal);
+  vec3 tint=vec3(.27,.235,.265)+vec3(.06)*max(0.,normal.y);
+  tint+=vec3(1.,.72,.47)*uLights*(bounce(vec3(.12,3.10,.1),normal,.14)+bounce(vec3(-6.9,2.1,-.4),normal,.23)+bounce(vec3(6.6,2.8,-1.),normal,.19));
+  tint+=vec3(.63,.39,.85)*uNeon*bounce(vec3(0.,2.8,-4.3),normal,.18);
+  for(int i=0;i<3;i++) {
+    vec2 gap=vWorld.xz-uSpot[i];
+    tint+=vec3(.16,.11,.28)*(1.-smoothstep(.06,1.9,dot(gap,gap)))*uNeon;
+  }
+  vec3 eye=normalize(uEye-vWorld);
+  float rim=1.-abs(dot(eye,normal));
+  vec3 color=cloth.rgb*tint+vec3(.16,.073,.22)*rim*rim*bounce(vec3(0.,2.8,-4.3),normal,.25)*uNeon;
+  gl_FragColor=vec4(clamp(color,0.,1.),1.);
+}`;
+
+function loadCrowd() {
+  const program=makeProgram(castShader,castPaint);
+  const attributes=[['aPosition',3,gl.SHORT,true,0],['aNormal',3,gl.SHORT,true,6],['aUV',2,gl.UNSIGNED_SHORT,true,12],
+    ['aBones',4,gl.UNSIGNED_BYTE,false,16],['aWeights',4,gl.UNSIGNED_BYTE,true,20]]
+    .map(([name,...format])=>[gl.getAttribLocation(program,name),...format]);
+  const uniforms=Object.fromEntries(['uView','uProjection','uPose[0]','uPlace','uTurn','uSize','uWardrobe','uEye','uLights','uNeon','uSpot[0]','uOutfit','uHairTone']
+    .map((name)=>[name,gl.getUniformLocation(program,name)]));
+  const models=new Map();
+  const natural=[1,1,1];
+  const people=[
+    {model:'elle',clip:1,x:.47,y:.422,z:-4.24,turn:-.17,tempo:2.08,offset:.12,size:.985},
+    {model:'mira',clip:1,x:-1.18,y:.055,z:-.92,turn:.79,tempo:2.80,offset:.47,size:1.04},
+    {model:'jules',clip:1,x:1.20,y:.055,z:-.98,turn:-.80,tempo:3.26,offset:.30,size:.98},
+    {model:'victor',clip:3,x:-6.99,y:.025,z:-1.04,turn:1.49,tempo:3.81,offset:.18,size:1},
+    {model:'jules',clip:0,x:6.65,y:.041,z:-4.48,turn:-.80,tempo:5.07,offset:.31,size:1.03,outfit:[.25,.25,.35]},
+    {model:'mira',clip:0,x:6.69,y:.041,z:1.40,turn:-.70,tempo:4.71,offset:.74,size:.96,outfit:[.49,.72,1.35],hair:[.39,.24,.21]},
+    {model:'victor',clip:2,x:-2.55,y:.025,z:4.02,turn:1.03,tempo:1.49,offset:.39,size:1.03,outfit:[1.46,1.20,.95]},
+  ];
+  const pose=new Float32Array(23*16);
+  const shadows=new Float32Array(3*people.length);
+  const offsetActor=(actor,time)=>{
+    const walking=actor.clip===2;
+    if(!walking) return [actor.x,actor.y,actor.z,actor.turn];
+    const angle=time*.73+actor.offset, dx=Math.sin(angle)*.36, dz=Math.cos(angle)*.85;
+    return [actor.x+dx,actor.y,actor.z+dz,Math.atan2(.36*Math.cos(angle),-.85*Math.sin(angle))];
+  };
+  async function load(model) {
+    const response=await fetch(`./assets/scene/${model}.bin`);
+    if(!response.ok) throw new Error(`Character asset ${model} returned ${response.status}`);
+    const data=await response.arrayBuffer();
+    const [vertices,indices,bones,frames,clips]=new Uint32Array(data,0,6);
+    const indexStart=24+vertices*24, poseStart=Math.ceil((indexStart+indices*2)/4)*4;
+    if(bones!==23||frames<2||clips!==4||data.byteLength!==poseStart+4*bones*frames*clips*16) throw new Error(`Invalid character asset ${model}`);
+    const mesh=gl.createBuffer(), elements=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
+    gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(data,24,vertices*24),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,indexStart,indices),gl.STATIC_DRAW);
+    readTexture(`./assets/scene/${model}.webp`,[0,0,0,0],true,(wardrobe)=>{
+      models.set(model,{mesh,elements,indices,frames,wardrobe,animation:new Float32Array(data,poseStart)});
+    });
+  }
+  for(const name of new Set(people.map(({model})=>model))) {
+    load(name).catch((error)=>console.warn(error.message));
+  }
+  return {
+    get ready() {return models.size>0;},
+    positions(time) {
+      for(const [index,actor] of people.entries()) {
+        const [x,y,z]=offsetActor(actor,time);
+        shadows.set(models.has(actor.model)?[x,y,z]:[0,-2,0],index*3);
+      }
+      return shadows;
+    },
+    draw(view,projection,eye,time,spots) {
+      if(!models.size) return;
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(uniforms.uView,false,view);
+      gl.uniformMatrix4fv(uniforms.uProjection,false,projection);
+      gl.uniform3fv(uniforms.uEye,eye);
+      gl.uniform1i(uniforms.uWardrobe,0);
+      gl.uniform1f(uniforms.uLights,Number(settings.lights));
+      gl.uniform1f(uniforms.uNeon,Number(settings.neon));
+      gl.uniform2fv(uniforms['uSpot[0]'],spots);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.disable(gl.CULL_FACE);
+      for(const actor of people) {
+        const model=models.get(actor.model);
+        if(!model) continue;
+        const [x,y,z,turn]=offsetActor(actor,time);
+        const relative=multiplyPoint(view,[x,y+.8,z,1]);
+        if(relative[2]>1.4||Math.abs(relative[0])>-relative[2]/projection[0]+1.5) continue;
+        const frame=((time/actor.tempo+actor.offset)%1)*model.frames;
+        const index=Math.floor(frame), step=frame-index;
+        const first=(actor.clip*model.frames+index)*pose.length;
+        const next=(actor.clip*model.frames+((index+1)%model.frames))*pose.length;
+        for(let i=0;i<pose.length;i++) pose[i]=lerp(model.animation[first+i],model.animation[next+i],step);
+        gl.uniformMatrix4fv(uniforms['uPose[0]'],false,pose);
+        gl.uniform3f(uniforms.uPlace,x,y,z);
+        gl.uniform2f(uniforms.uTurn,Math.cos(turn),Math.sin(turn));
+        gl.uniform1f(uniforms.uSize,actor.size);
+        gl.uniform3fv(uniforms.uOutfit,actor.outfit??natural);
+        gl.uniform3fv(uniforms.uHairTone,actor.hair??natural);
+        gl.bindTexture(gl.TEXTURE_2D,model.wardrobe);
+        gl.bindBuffer(gl.ARRAY_BUFFER,model.mesh);
+        for(const [location,size,type,normalized,offset] of attributes) {
+          gl.enableVertexAttribArray(location);
+          gl.vertexAttribPointer(location,size,type,normalized,24,offset);
+        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,model.elements);
+        gl.drawElements(gl.TRIANGLES,model.indices,gl.UNSIGNED_SHORT,0);
+      }
+      gl.enable(gl.CULL_FACE);
+    },
+  };
+}
+
+function makeRenderer() {
+  const program=makeProgram(vertexShader,fragmentShader);
+  let crowd;
+  try {crowd=loadCrowd();}
+  catch(error) {console.warn(error.message);}
   gl.useProgram(program);
   const fields=[['aPosition',3,0],['aNormal',3,3],['aColor',3,6],['aGlow',1,9],['aMaterial',1,10]]
     .map(([name,size,offset])=>({location:gl.getAttribLocation(program,name),size,offset:offset*4}));
-  const uniforms=Object.fromEntries(['uView','uProjection','uOffset','uEye','uLights','uNeon','uStreet','uGlow','uOverview','uBeams','uSpot[0]']
+  const uniforms=Object.fromEntries(['uView','uProjection','uOffset','uEye','uLights','uNeon','uStreet','uGlow','uOverview','uBeams','uSpot[0]','uCrowd','uGuests[0]']
     .map((name)=>[name,gl.getUniformLocation(program,name)]));
   buildClub();
+  const maps=[
+    ['uSurfaces',readTexture('./assets/scene/surfaces.webp',undefined,true)],
+    ['uSurfaceNormals',readTexture('./assets/scene/surface-normals.webp',[128,128,255,255],true)],
+    ['uContact',contactTexture()],
+  ];
+  for(const [unit,[name]] of maps.entries()) gl.uniform1i(gl.getUniformLocation(program,name),unit);
   const batches=new Map();
   for(const [name,data] of vertices) {
     const buffer=gl.createBuffer();
@@ -976,6 +1283,7 @@ function makeRenderer() {
   }
   vertices.clear();
   const lightBeams=gl.createBuffer();
+  let guestPositions=null;
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.clearColor(0,0,0,0);
@@ -988,7 +1296,12 @@ function makeRenderer() {
     }
   }
 
-  return function render(view, projection, eye, roof, door, inside, time) {
+  function render(view, projection, eye, roof, door, inside, time) {
+    gl.useProgram(program);
+    for(const [unit,[,texture]] of maps.entries()) {
+      gl.activeTexture(gl.TEXTURE0+unit);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+    }
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(uniforms.uView,false,view);
@@ -999,8 +1312,13 @@ function makeRenderer() {
     gl.uniform1f(uniforms.uStreet,Number(settings.street));
     gl.uniform1f(uniforms.uOverview,inside?0:1);
     const beams=inside&&settings.neon&&eye[2]<6.3?spotlightGeometry(time):null;
+    const guestsVisible=inside&&crowd?.ready;
+    const spots=beams?.spots??[100,100,100,100,100,100];
     gl.uniform1f(uniforms.uBeams,Number(Boolean(beams)));
     if(beams) gl.uniform2fv(uniforms['uSpot[0]'],beams.spots);
+    gl.uniform1f(uniforms.uCrowd,Number(Boolean(guestsVisible)));
+    guestPositions=guestsVisible?crowd.positions(time):null;
+    if(guestPositions) gl.uniform3fv(uniforms['uGuests[0]'],guestPositions);
     for(const [name,batch] of batches) {
       if((name==='cutaway'&&inside)||(name==='facade'&&!inside)||(name==='roof'&&roof<.01)||(name==='bar-stock'&&!settings.bottles)) continue;
       const offset=name==='roof'?[0,(1-roof)*4.9,0]:name==='door'?[door*-1.98,0,0]:[0,0,0];
@@ -1010,7 +1328,9 @@ function makeRenderer() {
       bindGeometry(batch.buffer);
       gl.drawArrays(gl.TRIANGLES,0,batch.count);
     }
+    if(guestsVisible) crowd.draw(view,projection,eye,time,spots);
     if(beams) {
+      gl.useProgram(program);
       gl.uniform3f(uniforms.uOffset,0,0,0);
       bindGeometry(lightBeams);
       gl.bufferData(gl.ARRAY_BUFFER,beams.vertices,gl.DYNAMIC_DRAW);
@@ -1023,7 +1343,10 @@ function makeRenderer() {
       gl.enable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
     }
-  };
+  }
+  render.hasCrowd=()=>Boolean(crowd?.ready);
+  render.guestPositions=()=>guestPositions;
+  return render;
 }
 
 function viewMatrix(eye,target) {
@@ -1349,10 +1672,20 @@ function walkStep(side,forward,distance) {
   if(!count) return;
   const dx=(Math.cos(yaw)*side+Math.sin(yaw)*forward)*distance/count;
   const dz=(Math.sin(yaw)*side-Math.cos(yaw)*forward)*distance/count;
+  const people=renderer.guestPositions();
   let [x,,z]=walkPosition;
+  function canStep(nx,nz) {
+    if(!canStand(nx,nz)) return false;
+    if(people) for(let i=0;i<people.length;i+=3) {
+      if(people[i+1]<0||people[i+1]>.19) continue;
+      const gap=Math.hypot(nx-people[i],nz-people[i+2]);
+      if(gap<.46&&gap<Math.hypot(x-people[i],z-people[i+2])) return false;
+    }
+    return true;
+  }
   for(let i=0;i<count;i++) {
-    if(canStand(x+dx,z)) x+=dx;
-    if(canStand(x,z+dz)) z+=dz;
+    if(canStep(x+dx,z)) x+=dx;
+    if(canStep(x,z+dz)) z+=dz;
   }
   walkPosition=[x,eyeHeight,z];
   const room=roomAt(x,z);
@@ -1447,15 +1780,15 @@ function draw(now) {
   const moving=mode==='walk'&&!transition&&(heldKeys.size>0||stickSide!==0||stickForward!==0);
   const destination=Number(settings.door);
   const movingDoor=Math.abs(door-destination)>.004;
-  const lightsMoving=mode==='walk'&&camera.eye[2]<6.3&&settings.neon&&!reducedMotion.matches;
-  if(lightsMoving&&!moving&&!movingDoor&&!transition&&now-previousTime<28) {
+  const sceneAnimating=mode==='walk'&&!reducedMotion.matches&&((camera.eye[2]<6.3&&settings.neon)||renderer.hasCrowd());
+  if(sceneAnimating&&!moving&&!movingDoor&&!transition&&now-previousTime<28) {
     requestDraw();
     return;
   }
   const frameTime=now-previousTime;
   const delta=Math.min(180,Math.max(0,frameTime));
   previousTime=now;
-  if(moving||transition||lightsMoving) {
+  if(moving||transition||sceneAnimating) {
     slowFrames=clamp(slowFrames+(frameTime>48?2:-1),0,8);
     if(slowFrames>=6&&renderScale>.57) {
       renderScale=Math.max(.56,renderScale*.82);
@@ -1484,7 +1817,7 @@ function draw(now) {
   renderer(view,projection,camera.eye,roof,door,inside,reducedMotion.matches?0:now/1000);
   positionHotspots(view,projection);
   drawMap();
-  if(transition||movingDoor||moving||lightsMoving) requestDraw();
+  if(transition||movingDoor||moving||sceneAnimating) requestDraw();
 }
 function resize() {
   viewportWidth=Math.max(1,canvas.clientWidth);
